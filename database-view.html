@@ -20,11 +20,11 @@
 .dbv-null { color:#888; font-style:italic; }
 .dbv-form { border:1px solid #ccc; padding:8px; margin:8px 0; }
 .dbv-field { margin:8px 0; }
-.dbv-field label { display:block; font-weight:600; }
+.database-view .dbv-field > label, .database-view .dbv-form > label { display:block; width:100%; margin:0; font-weight:600; }
 .dbv-field-controls { display:flex; gap:4px; }
 .database-view .dbv-field-controls input { flex:1; min-width:0; width:0; }
 .database-view .dbv-field-controls select { flex:0 0 86px; width:86px; }
-.dbv-column { border:1px solid #ddd; margin:8px 0; padding:8px; }
+.dbv-column { border:0; border-top:1px solid #ddd; margin:8px 0; padding:8px 0 0; }
 .dbv-column-header { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .dbv-column-header h4 { margin:0; }
 .dbv-column-options { display:flex; flex-wrap:wrap; gap:8px 14px; margin:8px 0; }
