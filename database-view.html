@@ -1,0 +1,245 @@
+<style>
+.dbv-explorer { display:flex; height:100%; min-height:0; background:var(--red-ui-primary-background,#fff); color:var(--red-ui-primary-text-color,#333); font-size:13px; }
+.dbv-nav { width:235px; flex:0 0 235px; border-right:1px solid #ccc; display:flex; flex-direction:column; min-height:0; background:var(--red-ui-secondary-background,#f6f6f6); }
+.dbv-nav-title { font-weight:600; padding:16px 14px 8px; font-size:11px; letter-spacing:.04em; }
+.dbv-database { padding:4px 14px 12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#777; }
+.dbv-filter { margin:0 10px 10px; box-sizing:border-box; width:calc(100% - 20px); }
+.dbv-tree { overflow:auto; padding-bottom:12px; }
+.dbv-tree-heading { padding:12px 14px 6px; font-size:10px; font-weight:bold; color:#888; }
+.dbv-tree-item { display:flex; align-items:center; gap:9px; width:100%; border:0; background:transparent; color:inherit; text-align:left; padding:7px 14px; cursor:pointer; }
+.dbv-tree-item:hover { background:rgba(100,140,180,.12); } .dbv-tree-item.selected { background:rgba(40,120,190,.18); border-left:3px solid #3878ad; padding-left:11px; font-weight:600; }
+.dbv-tree-item i { color:#6183a2; } .dbv-main { display:flex; flex:1; min-width:0; min-height:0; flex-direction:column; }
+.dbv-welcome { margin:auto; color:#888; text-align:center; padding:20px; }
+.dbv-header { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:15px 20px; border-bottom:1px solid #ccc; }
+.dbv-header h2 { font-size:20px; margin:2px 0 0; font-weight:500; } .dbv-kicker { color:#888; font-size:10px; font-weight:bold; letter-spacing:.06em; }
+.dbv-actions { display:flex; gap:5px; flex-wrap:wrap; } .dbv-content { overflow:auto; min-height:0; padding:16px 20px; }
+.dbv-overview { display:grid; grid-template-columns:minmax(360px,1.4fr) minmax(320px,1fr); gap:14px; align-items:start; }
+.dbv-panel { border:1px solid #ccc; border-radius:3px; min-width:0; overflow:hidden; margin-bottom:14px; }
+.dbv-panel-title { display:flex; align-items:center; gap:8px; padding:10px 12px; font-weight:600; border-bottom:1px solid #ccc; background:var(--red-ui-secondary-background,#f6f6f6); }
+.dbv-panel-title > span { font-weight:normal; color:#777; font-size:11px; } .dbv-pager { margin-left:auto; display:flex; gap:4px; }
+.dbv-grid-wrap { overflow:auto; max-height:290px; } .dbv-data .dbv-grid-wrap { max-height:360px; }
+.dbv-grid { width:100%; border-collapse:collapse; white-space:nowrap; font-size:12px; }
+.dbv-grid th,.dbv-grid td { padding:7px 10px; border-right:1px solid #ddd; border-bottom:1px solid #ddd; text-align:left; max-width:240px; overflow:hidden; text-overflow:ellipsis; }
+.dbv-grid th { position:sticky; top:0; z-index:1; background:var(--red-ui-secondary-background,#f5f5f5); font-weight:600; }
+.dbv-grid tbody tr:hover { background:rgba(100,140,180,.12); } .dbv-grid td.dbv-null { color:#999; font-style:italic; } .dbv-empty { padding:15px; color:#888; }
+@media(max-width:850px) { .dbv-overview { grid-template-columns:1fr; } .dbv-nav { width:185px; flex-basis:185px; } }
+</style>
+
+<script type="text/javascript">
+(function() {
+    RED.plugins.registerPlugin("database-view", {
+        type: "database-view",
+        onadd: function() {
+            var root = $('<div class="database-view" style="height:100%;overflow:auto;padding:10px;box-sizing:border-box"></div>');
+            var select = $('<select style="width:100%" aria-label="Banco SQLite"></select>').appendTo(root);
+            var toolbar = $('<div style="margin:8px 0;display:flex;gap:4px;flex-wrap:wrap"></div>').appendTo(root);
+            function button(label, icon, action) {
+                return $('<button type="button" class="red-ui-button"></button>').append($('<i>').addClass('fa fa-' + icon)).append(document.createTextNode(' ' + label)).on('click', action).appendTo(toolbar);
+            }
+            var status = $('<div style="margin:6px 0" role="status"></div>').appendTo(root);
+            var body = $('<div></div>').appendTo(root);
+            var schema = [], selected = '', offset = 0;
+            function message(text, error) { status.text(text).css('color', error ? '#b00' : ''); }
+            function api(path, method, data) {
+                return $.ajax({url:'database-view/' + path, method:method || 'GET', data:data && method === 'POST' ? JSON.stringify(data) : data, contentType:method === 'POST' ? 'application/json' : undefined}).fail(function(xhr) {
+                    message((xhr.responseJSON && xhr.responseJSON.error) || xhr.statusText || 'Erro de comunicação', true);
+                });
+            }
+            function id() { return encodeURIComponent(select.val() || ''); }
+            function identifier(s) { return '"' + String(s).replace(/"/g, '""') + '"'; }
+            function requireDb() { if (!select.val()) { message('Configure e implante uma conexão SQLite primeiro.', true); return false; } return true; }
+            function loadConnections() {
+                api('connections').done(function(items) {
+                    var previous = select.val(); select.empty();
+                    if (!items.length) select.append($('<option>').val('').text('Nenhuma conexão SQLite implantada'));
+                    items.forEach(function(item) { select.append($('<option>').val(item.id).text(item.name + ' (' + item.mode + ')')); });
+                    if (items.some(function(item) { return item.id === previous; })) select.val(previous);
+                    if (items.length) refresh(); else { schema = []; body.empty(); message('Configure um nó SQLite e faça o deploy.'); }
+                });
+            }
+            function refresh() {
+                if (!requireDb()) return;
+                api(id() + '/schema').done(function(data) { schema = data.objects; showSchema(); message('Estrutura atualizada.'); });
+            }
+            function heading(text) { return $('<h4 style="margin:12px 0 6px"></h4>').text(text).appendTo(body); }
+            function action(text, fn, container) { return $('<button type="button" class="red-ui-button red-ui-button-small" style="margin:2px"></button>').text(text).on('click', fn).appendTo(container || body); }
+            function showSchema() {
+                body.empty(); heading('Estrutura');
+                if (!schema.length) { $('<p>').text('Nenhuma tabela ou objeto encontrado.').appendTo(body); return; }
+                schema.filter(function(o) { return o.type === 'table' || o.type === 'view'; }).forEach(function(o) {
+                    var details = $('<details style="margin:5px 0"></details>').appendTo(body);
+                    $('<summary style="cursor:pointer"></summary>').text((o.type === 'table' ? '▦ ' : '◫ ') + o.name).appendTo(details);
+                    action('Dados', function() { selected = o.name; offset = 0; showRows(); }, details);
+                    action('SQL', function() { showQuery(o.sql || ''); }, details);
+                    var ul = $('<ul style="padding-left:22px"></ul>').appendTo(details);
+                    (o.columns || []).forEach(function(c) { $('<li>').text(c.name + '  ' + (c.type || '') + (c.pk ? ' 🔑 PK' : '') + (c.notnull ? ' NOT NULL' : '') + (c.dflt_value !== null ? ' DEFAULT ' + c.dflt_value : '')).appendTo(ul); });
+                    (o.foreignKeys || []).forEach(function(fk) { $('<div style="margin-left:12px"></div>').text('↳ ' + fk.from + ' → ' + fk.table + '.' + (fk.to || '(chave primária)') + ' [' + fk.on_update + ' / ' + fk.on_delete + ']').appendTo(details); });
+                    (o.indexes || []).forEach(function(idx) { $('<div style="margin-left:12px"></div>').text('Índice: ' + idx.name + (idx.unique ? ' (único)' : '')).appendTo(details); });
+                });
+                var other = schema.filter(function(o) { return o.type !== 'table' && o.type !== 'view'; });
+                if (other.length) { heading('Outros objetos'); other.forEach(function(o) { var line = $('<div></div>').appendTo(body); $('<span>').text(o.type + ': ' + o.name + ' ').appendTo(line); action('SQL', function() { showQuery(o.sql || ''); }, line); }); }
+            }
+            function table(rows) {
+                if (!rows.length) { $('<p>').text('Nenhum registro retornado.').appendTo(body); return; }
+                var columns = Object.keys(rows[0]); var wrap = $('<div style="overflow:auto;max-height:55vh"></div>').appendTo(body);
+                var t = $('<table class="red-ui-table" style="border-collapse:collapse;width:100%"></table>').appendTo(wrap);
+                var head = $('<tr></tr>').appendTo($('<thead></thead>').appendTo(t));
+                columns.forEach(function(c) { $('<th style="border:1px solid #aaa;padding:4px;text-align:left"></th>').text(c).appendTo(head); });
+                var tbody = $('<tbody></tbody>').appendTo(t);
+                rows.forEach(function(row) { var tr = $('<tr></tr>').appendTo(tbody); columns.forEach(function(c) { var v = row[c]; $('<td style="border:1px solid #aaa;padding:4px;white-space:nowrap"></td>').text(v === null ? 'NULL' : typeof v === 'object' ? JSON.stringify(v) : String(v)).appendTo(tr); }); });
+            }
+            function showRows() {
+                api(id() + '/rows', 'GET', {table:selected, offset:offset}).done(function(data) {
+                    body.empty(); heading('Dados: ' + selected); action('Estrutura', showSchema); action('Anterior', function() { offset = Math.max(0, offset - 100); showRows(); });
+                    action('Próxima', function() { offset += 100; showRows(); }); action('Consultar / editar SQL', function() { showQuery('SELECT * FROM ' + identifier(selected) + ' LIMIT 100'); });
+                    $('<p>').text('A partir da linha ' + (offset + 1) + ' · ' + data.rows.length + ' registro(s)').appendTo(body); table(data.rows);
+                });
+            }
+            function showQuery(initial) {
+                if (!requireDb()) return;
+                body.empty(); heading('Editor SQL');
+                $('<p>').text('Execute uma instrução por vez. Alterações são aplicadas imediatamente.').appendTo(body);
+                var sql = $('<textarea aria-label="SQL" spellcheck="false" style="width:100%;height:160px;box-sizing:border-box;font-family:monospace"></textarea>').val(initial || '').appendTo(body);
+                var params = $('<input type="text" aria-label="Parâmetros JSON" placeholder="Parâmetros JSON opcionais: [] ou {}" style="width:100%;box-sizing:border-box;margin:5px 0">').appendTo(body);
+                var result = $('<div></div>');
+                action('Executar', function() {
+                    var p; try { p = params.val().trim() ? JSON.parse(params.val()) : []; } catch(e) { message('Parâmetros JSON inválidos: ' + e.message, true); return; }
+                    api(id() + '/query', 'POST', {sql:sql.val(), params:p}).done(function(data) {
+                        result.empty(); var saved = body; body = result; table(data.rows); body = saved;
+                        message('Executado. ' + data.rows.length + ' registro(s) retornado(s).');
+                    });
+                });
+                action('Estrutura', refresh); result.appendTo(body);
+            }
+            function createTable() {
+                if (!requireDb()) return;
+                body.empty(); heading('Criar tabela');
+                var name = $('<input type="text" placeholder="Nome da tabela" aria-label="Nome da tabela" style="width:100%;box-sizing:border-box">').appendTo(body);
+                var list = $('<div></div>').appendTo(body);
+                function addColumn() {
+                    var row = $('<div style="margin:8px 0;padding:6px;border:1px solid #aaa"></div>').appendTo(list);
+                    var n = $('<input placeholder="Nome da coluna" aria-label="Nome da coluna" style="width:100%;box-sizing:border-box">').appendTo(row);
+                    var type = $('<select aria-label="Tipo" style="width:100%;margin:4px 0"><option>INTEGER</option><option>TEXT</option><option>REAL</option><option>NUMERIC</option><option>BLOB</option></select>').appendTo(row);
+                    function check(label) { var l = $('<label style="display:inline-block;margin-right:8px"></label>').appendTo(row); var x = $('<input type="checkbox">').appendTo(l); l.append(document.createTextNode(' ' + label)); return x; }
+                    var pk = check('PK'), nn = check('NOT NULL'), unique = check('UNIQUE');
+                    var ref = $('<select aria-label="Tabela referenciada" style="width:100%;margin:4px 0"><option value="">Sem relacionamento</option></select>').appendTo(row);
+                    schema.filter(function(o) { return o.type === 'table'; }).forEach(function(o) { ref.append($('<option>').val(o.name).text(o.name)); });
+                    var refcol = $('<select aria-label="Coluna referenciada" style="width:100%"><option value="">Chave primária</option></select>').appendTo(row);
+                    ref.on('change', function() { refcol.empty().append($('<option>').val('').text('Chave primária')); var target = schema.find(function(o) { return o.name === ref.val() && o.type === 'table'; }); if (target) target.columns.forEach(function(c) { refcol.append($('<option>').val(c.name).text(c.name)); }); });
+                    action('Remover coluna', function() { row.remove(); }, row);
+                    row.data('column', function() { return {name:n.val().trim(),type:type.val(),pk:pk.prop('checked'),nn:nn.prop('checked'),unique:unique.prop('checked'),ref:ref.val(),refcol:refcol.val()}; });
+                }
+                action('Adicionar coluna', addColumn); addColumn();
+                action('Gerar SQL', function() {
+                    var cols = list.children().map(function() { return $(this).data('column')(); }).get();
+                    if (!name.val().trim() || !cols.length || cols.some(function(c) { return !c.name; })) { message('Informe o nome da tabela e de todas as colunas.', true); return; }
+                    var primary = cols.filter(function(c) { return c.pk; });
+                    var parts = cols.map(function(c) { return '  ' + identifier(c.name) + ' ' + c.type + (c.nn ? ' NOT NULL' : '') + (c.unique ? ' UNIQUE' : '') + (c.ref ? ' REFERENCES ' + identifier(c.ref) + (c.refcol ? '(' + identifier(c.refcol) + ')' : '') : ''); });
+                    if (primary.length) parts.push('  PRIMARY KEY (' + primary.map(function(c) { return identifier(c.name); }).join(', ') + ')');
+                    showQuery('CREATE TABLE ' + identifier(name.val().trim()) + ' (\n' + parts.join(',\n') + '\n);');
+                });
+                action('Cancelar', showSchema);
+            }
+            function openExplorer() {
+                if (!requireDb()) return;
+                var currentConnection = id();
+                RED.tray.show({
+                    title: 'Explorador SQLite', width: Infinity, overlay: true,
+                    buttons: [{text:'Fechar', click:function() { RED.tray.close(); }}],
+                    open: function(tray) {
+                        var host = tray.find('.red-ui-tray-body').empty().css({padding:0, overflow:'hidden'});
+                        var layout = $('<div class="dbv-explorer"></div>').appendTo(host);
+                        var side = $('<aside class="dbv-nav"></aside>').appendTo(layout);
+                        var main = $('<main class="dbv-main"></main>').appendTo(layout);
+                        $('<div class="dbv-nav-title"><i class="fa fa-database"></i> BANCO DE DADOS</div>').appendTo(side);
+                        $('<div class="dbv-database"></div>').text(select.find(':selected').text()).appendTo(side);
+                        var filter = $('<input type="search" class="dbv-filter" placeholder="Filtrar tabelas e views" aria-label="Filtrar tabelas e views">').appendTo(side);
+                        var tree = $('<div class="dbv-tree"></div>').appendTo(side);
+                        var active = null, page = 0, request = 0;
+                        function drawTree() {
+                            tree.empty();
+                            var term = filter.val().toLowerCase();
+                            ['table','view'].forEach(function(kind) {
+                                var entries = schema.filter(function(o) { return o.type === kind && o.name.toLowerCase().indexOf(term) !== -1; });
+                                if (!entries.length) return;
+                                $('<div class="dbv-tree-heading"></div>').text((kind === 'table' ? 'TABELAS' : 'VIEWS') + '  ' + entries.length).appendTo(tree);
+                                entries.forEach(function(o) {
+                                    var b = $('<button type="button" class="dbv-tree-item"></button>').toggleClass('selected', active && active.name === o.name).appendTo(tree);
+                                    $('<i class="fa"></i>').addClass(kind === 'table' ? 'fa-table' : 'fa-eye').appendTo(b);
+                                    $('<span></span>').text(o.name).appendTo(b);
+                                    b.on('click', function() { active = o; page = 0; drawTree(); render(); });
+                                });
+                            });
+                        }
+                        filter.on('input', drawTree);
+                        function grid(container, columns, rows, empty) {
+                            var wrap = $('<div class="dbv-grid-wrap"></div>').appendTo(container);
+                            var table = $('<table class="dbv-grid"></table>').appendTo(wrap);
+                            var head = $('<tr></tr>').appendTo($('<thead></thead>').appendTo(table));
+                            columns.forEach(function(col) { $('<th></th>').text(col.label).appendTo(head); });
+                            var tbody = $('<tbody></tbody>').appendTo(table);
+                            rows.forEach(function(row) {
+                                var tr = $('<tr></tr>').appendTo(tbody);
+                                columns.forEach(function(col) {
+                                    var value = row[col.key];
+                                    var cell = $('<td></td>').appendTo(tr);
+                                    if (value === null || value === undefined) cell.addClass('dbv-null').text('NULL');
+                                    else cell.text(typeof value === 'object' ? JSON.stringify(value) : String(value)).attr('title', typeof value === 'object' ? JSON.stringify(value) : String(value));
+                                });
+                            });
+                            if (!rows.length) $('<div class="dbv-empty"></div>').text(empty || 'Nenhum registro encontrado.').appendTo(wrap);
+                        }
+                        function render() {
+                            if (!active) { main.empty().append($('<div class="dbv-welcome"></div>').text('Selecione uma tabela ou view para explorar sua estrutura e seus dados.')); return; }
+                            var obj = active, token = ++request;
+                            main.empty();
+                            var header = $('<div class="dbv-header"></div>').appendTo(main);
+                            var title = $('<div></div>').appendTo(header);
+                            $('<div class="dbv-kicker"></div>').text(obj.type === 'table' ? 'TABELA SQLITE' : 'VIEW SQLITE').appendTo(title);
+                            $('<h2></h2>').text(obj.name).appendTo(title);
+                            var controls = $('<div class="dbv-actions"></div>').appendTo(header);
+                            $('<button type="button" class="red-ui-button"><i class="fa fa-refresh"></i> Atualizar dados</button>').on('click',render).appendTo(controls);
+                            $('<button type="button" class="red-ui-button"><i class="fa fa-code"></i> Abrir SQL</button>').on('click', function() { RED.tray.close(); showQuery('SELECT * FROM ' + identifier(obj.name) + ' LIMIT 100'); }).appendTo(controls);
+                            var content = $('<div class="dbv-content"></div>').appendTo(main);
+                            var overview = $('<div class="dbv-overview"></div>').appendTo(content);
+                            var columnsPanel = $('<section class="dbv-panel"></section>').appendTo(overview);
+                            $('<div class="dbv-panel-title"><i class="fa fa-columns"></i> Colunas <span></span></div>').appendTo(columnsPanel).find('span').text((obj.columns || []).length);
+                            var colRows = (obj.columns || []).map(function(c) { return {name:c.name,type:c.type || '—',key:c.pk ? 'PK ' + c.pk : '—',required:c.notnull ? 'Sim' : 'Não',defaultValue:c.dflt_value}; });
+                            grid(columnsPanel,[{key:'name',label:'Nome'},{key:'type',label:'Tipo'},{key:'key',label:'Chave'},{key:'required',label:'Obrigatório'},{key:'defaultValue',label:'Padrão'}],colRows,'Nenhuma coluna encontrada.');
+                            var relPanel = $('<section class="dbv-panel"></section>').appendTo(overview);
+                            $('<div class="dbv-panel-title"><i class="fa fa-link"></i> Relacionamentos <span></span></div>').appendTo(relPanel).find('span').text((obj.foreignKeys || []).length);
+                            var relRows = (obj.foreignKeys || []).map(function(f) { return {column:f.from,target:f.table + '.' + (f.to || '(PK)'),update:f.on_update,remove:f.on_delete}; });
+                            grid(relPanel,[{key:'column',label:'Coluna'},{key:'target',label:'Referência'},{key:'update',label:'Ao atualizar'},{key:'remove',label:'Ao excluir'}],relRows,'Nenhuma chave estrangeira declarada.');
+                            var dataPanel = $('<section class="dbv-panel dbv-data"></section>').appendTo(content);
+                            var dataTitle = $('<div class="dbv-panel-title"><i class="fa fa-table"></i> Dados <span class="dbv-data-count">Carregando…</span></div>').appendTo(dataPanel);
+                            var pager = $('<div class="dbv-pager"></div>').appendTo(dataTitle);
+                            var previous = $('<button type="button" class="red-ui-button red-ui-button-small">Anterior</button>').prop('disabled',page === 0).appendTo(pager);
+                            var next = $('<button type="button" class="red-ui-button red-ui-button-small">Próxima</button>').prop('disabled',true).appendTo(pager);
+                            previous.on('click',function(){ page = Math.max(0,page - 100); render(); });
+                            next.on('click',function(){ page += 100; render(); });
+                            api(currentConnection + '/rows','GET',{table:obj.name,offset:page}).done(function(data) {
+                                if (token !== request) return;
+                                dataTitle.find('.dbv-data-count').text(data.rows.length + ' registro(s) · início ' + (page + 1));
+                                next.prop('disabled',data.rows.length < 100);
+                                var names = (obj.columns || []).map(function(c){return c.name;});
+                                if (data.rows.length) names = Object.keys(data.rows[0]);
+                                grid(dataPanel,names.map(function(n){return {key:n,label:n};}),data.rows);
+                            }).fail(function(xhr) {
+                                if (token === request) dataTitle.find('.dbv-data-count').text((xhr.responseJSON && xhr.responseJSON.error) || 'Erro ao carregar dados');
+                            });
+                        }
+                        drawTree(); render();
+                    }
+                });
+            }
+
+            button('Explorador', 'table', openExplorer);
+            button('Atualizar', 'refresh', loadConnections); button('Estrutura', 'database', refresh); button('Nova tabela', 'plus', createTable); button('SQL', 'code', function() { showQuery(''); });
+            select.on('change', refresh);
+            RED.sidebar.addTab({id:'database-view', label:'Banco', name:'Banco de Dados', iconClass:'fa fa-database', content:root});
+            loadConnections();
+        },
+        onremove: function() { RED.sidebar.removeTab('database-view'); }
+    });
+})();
+</script>
