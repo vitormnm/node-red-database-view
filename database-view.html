@@ -37,7 +37,8 @@
         type: "database-view",
         onadd: function() {
             var root = $('<div class="database-view" style="height:100%;overflow:auto;padding:10px;box-sizing:border-box"></div>');
-            var select = $('<select style="width:100%" aria-label="Banco SQLite"></select>').appendTo(root);
+            $('<label for="database-view-config" style="display:block;margin:0 0 5px;font-weight:600">Configuração SQLite do Node-RED</label>').appendTo(root);
+            var select = $('<select id="database-view-config" style="width:100%" aria-label="Configuração SQLite do Node-RED"></select>').appendTo(root);
             var toolbar = $('<div style="margin:8px 0;display:flex;gap:4px;flex-wrap:wrap"></div>').appendTo(root);
             function button(label, icon, action) {
                 return $('<button type="button" class="red-ui-button"></button>').append($('<i>').addClass('fa fa-' + icon)).append(document.createTextNode(' ' + label)).on('click', action).appendTo(toolbar);
@@ -57,8 +58,8 @@
             function loadConnections() {
                 api('connections').done(function(items) {
                     var previous = select.val(); select.empty();
-                    if (!items.length) select.append($('<option>').val('').text('Nenhuma conexão SQLite implantada'));
-                    items.forEach(function(item) { select.append($('<option>').val(item.id).text(item.name + ' (' + item.mode + ')')); });
+                    if (!items.length) select.append($('<option>').val('').text('Nenhum config SQLite implantado'));
+                    items.forEach(function(item) { select.append($('<option>').val(item.id).text('Config SQLite: ' + item.id + ' (' + item.mode + ')')); });
                     if (items.some(function(item) { return item.id === previous; })) select.val(previous);
                     if (items.length) refresh(); else { schema = []; body.empty(); message('Configure um nó SQLite e faça o deploy.'); }
                 });
@@ -157,7 +158,7 @@
                         var layout = $('<div class="dbv-explorer"></div>').appendTo(host);
                         var side = $('<aside class="dbv-nav"></aside>').appendTo(layout);
                         var main = $('<main class="dbv-main"></main>').appendTo(layout);
-                        $('<div class="dbv-nav-title"><i class="fa fa-database"></i> BANCO DE DADOS</div>').appendTo(side);
+                        $('<div class="dbv-nav-title"><i class="fa fa-database"></i> CONFIGURAÇÃO SQLITE</div>').appendTo(side);
                         $('<div class="dbv-database"></div>').text(select.find(':selected').text()).appendTo(side);
                         var queryButton = $('<button type="button" class="dbv-tree-item"><i class="fa fa-code"></i><span>Editor SQL</span></button>').appendTo(side);
                         var filter = $('<input type="search" class="dbv-filter" placeholder="Filtrar tabelas e views" aria-label="Filtrar tabelas e views">').appendTo(side);

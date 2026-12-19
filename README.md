@@ -14,7 +14,7 @@ No diretório de usuário do Node-RED, instale o pacote local (ou o arquivo `.tg
 npm install --install-links D:\github\node-red-database-view
 ```
 
-Reinicie o Node-RED e recarregue o editor. Abra a aba **Banco** na barra lateral. No Node-RED 5, o painel pode ser movido entre as barras. Use **Atualizar** depois de implantar ou alterar conexões. Somente configurações implantadas aparecem.
+Reinicie o Node-RED e recarregue o editor. Abra a aba **Banco** na barra lateral e escolha uma **Configuração SQLite do Node-RED**. A lista contém os nós de configuração `sqlitedb` já implantados, identificados pelo ID e modo; não é necessário selecionar um arquivo nem criar outra conexão. No Node-RED 5, o painel pode ser movido entre as barras. Use **Atualizar** depois de implantar ou alterar configurações. Somente configurações implantadas aparecem.
 
 ## Recursos
 
