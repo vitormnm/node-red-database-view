@@ -24,6 +24,12 @@
 .dbv-field-controls { display:flex; gap:4px; }
 .database-view .dbv-field-controls input { flex:1; min-width:0; width:0; }
 .database-view .dbv-field-controls select { flex:0 0 86px; width:86px; }
+.dbv-column { border:1px solid #ddd; margin:8px 0; padding:8px; }
+.dbv-column-header { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.dbv-column-header h4 { margin:0; }
+.dbv-column-options { display:flex; flex-wrap:wrap; gap:8px 14px; margin:8px 0; }
+.database-view .dbv-column-options label { display:inline-flex; align-items:center; gap:4px; margin:0; white-space:nowrap; }
+.database-view .dbv-column-options input { margin:0; width:auto; }
 .dbv-context-menu { position:fixed; z-index:99999; min-width:170px; background:var(--red-ui-primary-background,#fff); border:1px solid #aaa; box-shadow:0 3px 10px #0003; padding:4px 0; }
 .dbv-context-menu button { display:block; width:100%; text-align:left; padding:6px 12px; border:0; color:inherit; background:transparent; cursor:pointer; }
 .dbv-context-menu button:hover, .dbv-context-menu button:focus { background:rgba(80,130,180,.18); }
@@ -74,32 +80,53 @@
             }
             function createTable() {
                 if (!requireDb()) return;
-                body.empty(); heading('Create table');
-                var name = $('<input type="text" placeholder="Table name" aria-label="Table name" style="width:100%;box-sizing:border-box">').appendTo(body);
-                var list = $('<div></div>').appendTo(body);
-                function addColumn() {
-                    var row = $('<div style="margin:8px 0;padding:6px;border:1px solid #aaa"></div>').appendTo(list);
-                    var n = $('<input placeholder="Column name" aria-label="Column name" style="width:100%;box-sizing:border-box">').appendTo(row);
-                    var type = $('<select aria-label="Type" style="width:100%;margin:4px 0"><option>INTEGER</option><option>TEXT</option><option>REAL</option><option>NUMERIC</option><option>BLOB</option></select>').appendTo(row);
-                    function check(label) { var l = $('<label style="display:inline-block;margin-right:8px"></label>').appendTo(row); var x = $('<input type="checkbox">').appendTo(l); l.append(document.createTextNode(' ' + label)); return x; }
-                    var pk = check('PK'), nn = check('NOT NULL'), unique = check('UNIQUE');
-                    var ref = $('<select aria-label="Referenced table" style="width:100%;margin:4px 0"><option value="">No relationship</option></select>').appendTo(row);
-                    schema.filter(function(o) { return o.type === 'table'; }).forEach(function(o) { ref.append($('<option>').val(o.name).text(o.name)); });
-                    var refcol = $('<select aria-label="Referenced column" style="width:100%"><option value="">Primary key</option></select>').appendTo(row);
-                    ref.on('change', function() { refcol.empty().append($('<option>').val('').text('Primary key')); var target = schema.find(function(o) { return o.name === ref.val() && o.type === 'table'; }); if (target) target.columns.forEach(function(c) { refcol.append($('<option>').val(c.name).text(c.name)); }); });
-                    action('Remove column', function() { row.remove(); }, row);
-                    row.data('column', function() { return {name:n.val().trim(),type:type.val(),pk:pk.prop('checked'),nn:nn.prop('checked'),unique:unique.prop('checked'),ref:ref.val(),refcol:refcol.val()}; });
+                body.empty();
+                var form = $('<div class="dbv-form"></div>').appendTo(body);
+                $('<h4></h4>').text('Create table').appendTo(form);
+                var tableField = $('<div class="dbv-field"></div>').appendTo(form);
+                $('<label for="database-view-table-name">Table name</label>').appendTo(tableField);
+                var name = $('<input id="database-view-table-name" class="dbv-input" type="text" placeholder="Table name" aria-label="Table name">').appendTo(tableField);
+                var list = $('<div></div>').appendTo(form);
+                function updateColumnNumbers() {
+                    list.children('.dbv-column').each(function(index) { $(this).find('.dbv-column-title').text('Column ' + (index + 1)); });
                 }
-                action('Add column', addColumn); addColumn();
-                action('Generate SQL', function() {
-                    var cols = list.children().map(function() { return $(this).data('column')(); }).get();
+                function addColumn() {
+                    var row = $('<div class="dbv-column"></div>').appendTo(list);
+                    var header = $('<div class="dbv-column-header"></div>').appendTo(row);
+                    $('<h4 class="dbv-column-title"></h4>').appendTo(header);
+                    button('Remove', 'trash', function() { row.remove(); updateColumnNumbers(); }, header);
+                    var nameField = $('<div class="dbv-field"></div>').appendTo(row);
+                    $('<label>Column name</label>').appendTo(nameField);
+                    var n = $('<input class="dbv-input" placeholder="Column name" aria-label="Column name">').appendTo(nameField);
+                    var typeField = $('<div class="dbv-field"></div>').appendTo(row);
+                    $('<label>Type</label>').appendTo(typeField);
+                    var type = $('<select class="dbv-input" aria-label="Type"><option>INTEGER</option><option>TEXT</option><option>REAL</option><option>NUMERIC</option><option>BLOB</option></select>').appendTo(typeField);
+                    var options = $('<div class="dbv-column-options"></div>').appendTo(row);
+                    function check(label) { var l = $('<label></label>').appendTo(options); var x = $('<input type="checkbox">').appendTo(l); l.append(document.createTextNode(' ' + label)); return x; }
+                    var pk = check('PK'), nn = check('NOT NULL'), unique = check('UNIQUE');
+                    var refField = $('<div class="dbv-field"></div>').appendTo(row);
+                    $('<label>Referenced table</label>').appendTo(refField);
+                    var ref = $('<select class="dbv-input" aria-label="Referenced table"><option value="">No relationship</option></select>').appendTo(refField);
+                    schema.filter(function(o) { return o.type === 'table'; }).forEach(function(o) { ref.append($('<option>').val(o.name).text(o.name)); });
+                    var refcolField = $('<div class="dbv-field"></div>').appendTo(row);
+                    $('<label>Referenced column</label>').appendTo(refcolField);
+                    var refcol = $('<select class="dbv-input" aria-label="Referenced column"><option value="">Primary key</option></select>').appendTo(refcolField);
+                    ref.on('change', function() { refcol.empty().append($('<option>').val('').text('Primary key')); var target = schema.find(function(o) { return o.name === ref.val() && o.type === 'table'; }); if (target) target.columns.forEach(function(c) { refcol.append($('<option>').val(c.name).text(c.name)); }); refcol.prop('disabled', !target); }).trigger('change');
+                    row.data('column', function() { return {name:n.val().trim(),type:type.val(),pk:pk.prop('checked'),nn:nn.prop('checked'),unique:unique.prop('checked'),ref:ref.val(),refcol:refcol.val()}; });
+                    updateColumnNumbers();
+                }
+                addColumn();
+                var actions = $('<div class="dbv-actions"></div>').appendTo(form);
+                button('Add column', 'plus', addColumn, actions);
+                button('Generate SQL', 'code', function() {
+                    var cols = list.children('.dbv-column').map(function() { return $(this).data('column')(); }).get();
                     if (!name.val().trim() || !cols.length || cols.some(function(c) { return !c.name; })) { message('Enter a table name and a name for every column.', true); return; }
                     var primary = cols.filter(function(c) { return c.pk; });
                     var parts = cols.map(function(c) { return '  ' + identifier(c.name) + ' ' + c.type + (c.nn ? ' NOT NULL' : '') + (c.unique ? ' UNIQUE' : '') + (c.ref ? ' REFERENCES ' + identifier(c.ref) + (c.refcol ? '(' + identifier(c.refcol) + ')' : '') : ''); });
                     if (primary.length) parts.push('  PRIMARY KEY (' + primary.map(function(c) { return identifier(c.name); }).join(', ') + ')');
                     showQuery('CREATE TABLE ' + identifier(name.val().trim()) + ' (\n' + parts.join(',\n') + '\n);');
-                });
-                action('Cancel', function() { body.empty(); });
+                }, actions);
+                button('Cancel', 'times', function() { body.empty(); }, actions);
             }
 
             function closeMenu(){if(menu){menu.remove();menu=null;}}
