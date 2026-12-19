@@ -54,15 +54,6 @@
             function runSql(sql,params,done){api(id()+'/query','POST',{sql:sql,params:params||[]}).done(function(data){message('Statement executed.');if(done)done(data);});}
             function heading(text) { return $('<h4 style="margin:12px 0 6px"></h4>').text(text).appendTo(body); }
             function action(text, fn, container) { return $('<button type="button" class="red-ui-button red-ui-button-small" style="margin:2px"></button>').text(text).on('click', fn).appendTo(container || body); }
-            function table(rows) {
-                if (!rows.length) { $('<p>').text('No rows returned.').appendTo(body); return; }
-                var columns = Object.keys(rows[0]); var wrap = $('<div style="overflow:auto;max-height:55vh"></div>').appendTo(body);
-                var t = $('<table class="red-ui-table" style="border-collapse:collapse;width:100%"></table>').appendTo(wrap);
-                var head = $('<tr></tr>').appendTo($('<thead></thead>').appendTo(t));
-                columns.forEach(function(c) { $('<th style="border:1px solid #aaa;padding:4px;text-align:left"></th>').text(c).appendTo(head); });
-                var tbody = $('<tbody></tbody>').appendTo(t);
-                rows.forEach(function(row) { var tr = $('<tr></tr>').appendTo(tbody); columns.forEach(function(c) { var v = row[c]; $('<td style="border:1px solid #aaa;padding:4px;white-space:nowrap"></td>').text(v === null ? 'NULL' : typeof v === 'object' ? JSON.stringify(v) : String(v)).appendTo(tr); }); });
-            }
             function showQuery(initial) {
                 if (!requireDb()) return;
                 body.empty(); heading('SQL Editor');
@@ -73,7 +64,9 @@
                 action('Run', function() {
                     var p; try { p = params.val().trim() ? JSON.parse(params.val()) : []; } catch(e) { message('Invalid JSON parameters: ' + e.message, true); return; }
                     api(id() + '/query', 'POST', {sql:sql.val(), params:p}).done(function(data) {
-                        result.empty(); var saved = body; body = result; table(data.rows); body = saved;
+                        result.empty();
+                        var columns = data.rows.length ? Object.keys(data.rows[0]).map(function(name) { return {key:name,label:name}; }) : [];
+                        grid(result, columns, data.rows, null, 'No rows returned.');
                         message('Executed. ' + data.rows.length + ' row(s) returned.');
                     });
                 });
@@ -158,7 +151,8 @@
                 },actions);
                 button('Cancel','times',function(){form.remove();},actions);
             }
-            function grid(target,columns,rows,rowAction){
+            function grid(target,columns,rows,rowAction,emptyMessage){
+                if(!columns.length && !rows.length){$('<div style="padding:8px;color:#777"></div>').text(emptyMessage||'No rows found.').appendTo(target);return;}
                 var wrap=$('<div class="dbv-grid-wrap"></div>').appendTo(target);
                 var t=$('<table class="dbv-grid"></table>').appendTo(wrap);
                 var tr=$('<tr></tr>').appendTo($('<thead></thead>').appendTo(t));
@@ -166,7 +160,7 @@
                 if(rowAction)$('<th>Actions</th>').appendTo(tr);
                 var tbody=$('<tbody></tbody>').appendTo(t);
                 rows.forEach(function(row){var line=$('<tr></tr>').appendTo(tbody);columns.forEach(function(c){var value=row[c.key];var cell=$('<td></td>').appendTo(line);if(value===null||value===undefined)cell.addClass('dbv-null').text('NULL');else cell.text(typeof value==='object'?JSON.stringify(value):String(value));});if(rowAction){line.addClass('dbv-row').on('contextmenu',function(e){rowAction(e,row);});var actions=$('<td></td>').appendTo(line);button('Edit','pencil',function(){rowAction(null,row,'edit');},actions);button('Delete','trash',function(){rowAction(null,row,'delete');},actions);}});
-                if(!rows.length)$('<div style="padding:8px;color:#777"></div>').text('No rows found.').appendTo(target);
+                if(!rows.length)$('<div style="padding:8px;color:#777"></div>').text(emptyMessage||'No rows found.').appendTo(target);
             }
             function keysFor(obj,row){
                 var keys=obj.columns.filter(function(c){return c.pk;}).sort(function(a,b){return a.pk-b.pk;});
