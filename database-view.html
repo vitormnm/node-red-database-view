@@ -22,6 +22,10 @@
 .dbv-grid th,.dbv-grid td { padding:7px 10px; border-right:1px solid #ddd; border-bottom:1px solid #ddd; text-align:left; max-width:240px; overflow:hidden; text-overflow:ellipsis; }
 .dbv-grid th { position:sticky; top:0; z-index:1; background:var(--red-ui-secondary-background,#f5f5f5); font-weight:600; }
 .dbv-grid tbody tr:hover { background:rgba(100,140,180,.12); } .dbv-grid td.dbv-null { color:#999; font-style:italic; } .dbv-empty { padding:15px; color:#888; }
+.dbv-query-editor { display:block; width:100%; min-height:180px; box-sizing:border-box; resize:vertical; padding:10px; border:0; border-radius:0; font:13px/1.5 monospace; background:var(--red-ui-primary-background,#fff); color:inherit; }
+.dbv-query-params { display:block; width:100%; box-sizing:border-box; margin:10px 0; }
+.dbv-query-note { color:#777; font-size:12px; margin:0 0 10px; }
+.dbv-query-status { margin-left:8px; font-weight:normal; font-size:12px; overflow-wrap:anywhere; }
 @media(max-width:850px) { .dbv-overview { grid-template-columns:1fr; } .dbv-nav { width:185px; flex-basis:185px; } }
 </style>
 
@@ -153,9 +157,11 @@
                         var main = $('<main class="dbv-main"></main>').appendTo(layout);
                         $('<div class="dbv-nav-title"><i class="fa fa-database"></i> BANCO DE DADOS</div>').appendTo(side);
                         $('<div class="dbv-database"></div>').text(select.find(':selected').text()).appendTo(side);
+                        var queryButton = $('<button type="button" class="dbv-tree-item"><i class="fa fa-code"></i><span>Editor SQL</span></button>').appendTo(side);
                         var filter = $('<input type="search" class="dbv-filter" placeholder="Filtrar tabelas e views" aria-label="Filtrar tabelas e views">').appendTo(side);
                         var tree = $('<div class="dbv-tree"></div>').appendTo(side);
-                        var active = null, page = 0, request = 0;
+                        var active = null, page = 0, request = 0, queryText = '', queryParams = '';
+                        queryButton.on('click', function() { drawQuery(); });
                         function drawTree() {
                             tree.empty();
                             var term = filter.val().toLowerCase();
@@ -167,7 +173,7 @@
                                     var b = $('<button type="button" class="dbv-tree-item"></button>').toggleClass('selected', active && active.name === o.name).appendTo(tree);
                                     $('<i class="fa"></i>').addClass(kind === 'table' ? 'fa-table' : 'fa-eye').appendTo(b);
                                     $('<span></span>').text(o.name).appendTo(b);
-                                    b.on('click', function() { active = o; page = 0; drawTree(); render(); });
+                                    b.on('click', function() { active = o; page = 0; queryButton.removeClass('selected'); drawTree(); render(); });
                                 });
                             });
                         }
@@ -189,6 +195,46 @@
                             });
                             if (!rows.length) $('<div class="dbv-empty"></div>').text(empty || 'Nenhum registro encontrado.').appendTo(wrap);
                         }
+                        function drawQuery(initial) {
+                            if (initial !== undefined) queryText = initial;
+                            ++request;
+                            queryButton.addClass('selected');
+                            tree.find('.dbv-tree-item').removeClass('selected');
+                            main.empty();
+                            var header = $('<div class="dbv-header"></div>').appendTo(main);
+                            var title = $('<div></div>').appendTo(header);
+                            $('<div class="dbv-kicker">CONSULTAS SQLITE</div>').appendTo(title);
+                            $('<h2>Editor SQL</h2>').appendTo(title);
+                            var content = $('<div class="dbv-content"></div>').appendTo(main);
+                            $('<p class="dbv-query-note"></p>').text('Execute uma instrução por vez. Alterações são aplicadas imediatamente.').appendTo(content);
+                            var panel = $('<section class="dbv-panel"></section>').appendTo(content);
+                            $('<div class="dbv-panel-title"><i class="fa fa-code"></i> Instrução SQL</div>').appendTo(panel);
+                            var sql = $('<textarea class="dbv-query-editor" aria-label="Instrução SQL" spellcheck="false" placeholder="Digite sua consulta SQL aqui"></textarea>').val(queryText).appendTo(panel);
+                            sql.on('input', function() { queryText = sql.val(); });
+                            var params = $('<input class="dbv-query-params" aria-label="Parâmetros JSON" placeholder="Parâmetros JSON opcionais: [] ou {}">').val(queryParams).appendTo(content);
+                            params.on('input', function() { queryParams = params.val(); });
+                            var actions = $('<div class="dbv-actions"></div>').appendTo(content);
+                            var run = $('<button type="button" class="red-ui-button primary"><i class="fa fa-play"></i> Executar</button>').appendTo(actions);
+                            var result = $('<section class="dbv-panel dbv-data" style="margin-top:14px"></section>').appendTo(content);
+                            var resultTitle = $('<div class="dbv-panel-title"><i class="fa fa-table"></i> Resultado <span class="dbv-query-status"></span></div>').appendTo(result);
+                            var resultBody = $('<div></div>').appendTo(result);
+                            run.on('click', function() {
+                                var values;
+                                try { values = params.val().trim() ? JSON.parse(params.val()) : []; }
+                                catch (e) { resultTitle.find('span').text('Parâmetros JSON inválidos: ' + e.message); return; }
+                                queryText = sql.val(); queryParams = params.val();
+                                var token = ++request;
+                                run.prop('disabled', true); resultBody.empty(); resultTitle.find('span').text('Executando…');
+                                api(currentConnection + '/query', 'POST', {sql:queryText,params:values}).done(function(data) {
+                                    if (token !== request) return;
+                                    resultTitle.find('span').text(data.rows.length + ' registro(s) retornado(s).');
+                                    var names = data.rows.length ? Object.keys(data.rows[0]) : [];
+                                    grid(resultBody, names.map(function(n) { return {key:n,label:n}; }), data.rows, 'Comando executado sem registros retornados.');
+                                }).fail(function(xhr) {
+                                    if (token === request) resultTitle.find('span').text((xhr.responseJSON && xhr.responseJSON.error) || 'Erro ao executar SQL.');
+                                }).always(function() { run.prop('disabled', false); });
+                            });
+                        }
                         function render() {
                             if (!active) { main.empty().append($('<div class="dbv-welcome"></div>').text('Selecione uma tabela ou view para explorar sua estrutura e seus dados.')); return; }
                             var obj = active, token = ++request;
@@ -199,7 +245,7 @@
                             $('<h2></h2>').text(obj.name).appendTo(title);
                             var controls = $('<div class="dbv-actions"></div>').appendTo(header);
                             $('<button type="button" class="red-ui-button"><i class="fa fa-refresh"></i> Atualizar dados</button>').on('click',render).appendTo(controls);
-                            $('<button type="button" class="red-ui-button"><i class="fa fa-code"></i> Abrir SQL</button>').on('click', function() { RED.tray.close(); showQuery('SELECT * FROM ' + identifier(obj.name) + ' LIMIT 100'); }).appendTo(controls);
+                            $('<button type="button" class="red-ui-button"><i class="fa fa-code"></i> Consultar tabela</button>').on('click', function() { drawQuery('SELECT * FROM ' + identifier(obj.name) + ' LIMIT 100'); }).appendTo(controls);
                             var content = $('<div class="dbv-content"></div>').appendTo(main);
                             var overview = $('<div class="dbv-overview"></div>').appendTo(content);
                             var columnsPanel = $('<section class="dbv-panel"></section>').appendTo(overview);

@@ -38,6 +38,7 @@ Os resultados de consultas SQL são carregados integralmente: use `LIMIT` para c
 
 ### Explorador ampliado
 
-Na aba **Banco de Dados**, selecione uma conexão e clique em **Explorador**. A lista à esquerda filtra tabelas e views. Ao selecionar um objeto, o painel mostra grades de colunas, relacionamentos declarados e dados, com navegação de 100 registros por página. O botão **Abrir SQL** envia uma consulta da tabela para o editor SQL da barra lateral. Atualize a estrutura na barra lateral após alterações de esquema.
+Na aba **Banco de Dados**, selecione uma conexão e clique em **Explorador**. A lista à esquerda filtra tabelas e views. Ao selecionar um objeto, o painel mostra grades de colunas, relacionamentos declarados e dados, com navegação de 100 registros por página. O **Editor SQL** permite escrever e executar uma instrução e visualizar o resultado em uma grade no próprio explorador. O botão **Consultar tabela** abre o editor com uma consulta para a tabela selecionada. Atualize a estrutura na barra lateral após alterações de esquema.
 
 O exemplo em `examples/create-test-database.js` cria um banco e um fluxo de demonstração no mesmo diretório em que for executado (Node.js 22.5+). Execute-o somente em uma pasta de teste vazia: o script cria `loja.sqlite` e `flows.json`.
+
