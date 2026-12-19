@@ -14,7 +14,7 @@ In the Node-RED user directory, install the local package (or a `.tgz` produced 
 npm install --install-links D:\github\node-red-database-view
 ```
 
-Restart Node-RED and reload the editor. Open the **Database** sidebar and select a **Node-RED SQLite configuration**. The list contains deployed `sqlitedb` configuration nodes identified by ID and mode; there is no need to select a file or create another connection. In Node-RED 5, the panel can be moved between sidebars. Use **Refresh** after deploying or changing configurations.
+Restart Node-RED and reload the editor. Open the **Database** sidebar and select a **Node-RED SQLite configuration**. The list displays the database name configured in each deployed `sqlitedb` node, as in the SQLite node editor; the selection still identifies the configuration node internally. There is no need to select a file or create another connection. In Node-RED 5, the panel can be moved between sidebars. Use **Refresh** after deploying or changing configurations.
 
 ## Features
 
