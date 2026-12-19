@@ -1,73 +1,57 @@
 <style>
-.dbv-explorer { display:flex; height:100%; min-height:0; background:var(--red-ui-primary-background,#fff); color:var(--red-ui-primary-text-color,#333); font-size:13px; }
-.dbv-nav { width:235px; flex:0 0 235px; border-right:1px solid #ccc; display:flex; flex-direction:column; min-height:0; background:var(--red-ui-secondary-background,#f6f6f6); }
-.dbv-nav-title { font-weight:600; padding:14px 14px 6px; font-size:11px; letter-spacing:.04em; }
-.dbv-database { padding:4px 14px 10px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#777; }
-.dbv-explorer input.dbv-filter { display:block; flex:none; margin:8px 10px; padding:5px 8px; box-sizing:border-box; width:calc(100% - 20px); height:32px; }
-.dbv-tree { overflow:auto; padding-bottom:12px; }
-.dbv-tree-heading { padding:12px 14px 6px; font-size:10px; font-weight:bold; color:#888; }
-.dbv-tree-item { display:flex; align-items:center; gap:9px; width:100%; min-height:32px; box-sizing:border-box; border:0; background:transparent; color:inherit; text-align:left; padding:6px 14px; cursor:pointer; }
-.dbv-tree-item:hover { background:rgba(100,140,180,.12); } .dbv-tree-item.selected { background:rgba(40,120,190,.18); border-left:3px solid #3878ad; padding-left:11px; font-weight:600; }
-.dbv-tree-item i { color:#6183a2; width:16px; flex:0 0 16px; text-align:center; } .dbv-tree-item span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .dbv-main { display:flex; flex:1; min-width:0; min-height:0; flex-direction:column; }
-.dbv-welcome { margin:auto; color:#888; text-align:center; padding:20px; }
-.dbv-header { display:flex; justify-content:space-between; align-items:center; gap:12px; min-height:64px; box-sizing:border-box; padding:10px 16px; border-bottom:1px solid #ccc; }
-.dbv-header h2 { font-size:20px; margin:2px 0 0; font-weight:500; } .dbv-kicker { color:#888; font-size:10px; font-weight:bold; letter-spacing:.06em; }
-.dbv-actions { display:flex; align-items:center; gap:6px; flex-wrap:wrap; } .dbv-content { flex:1; overflow:auto; min-height:0; padding:12px 16px; box-sizing:border-box; }
-.dbv-overview { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; margin-bottom:12px; }
-.dbv-panel { border:1px solid #ccc; border-radius:3px; min-width:0; overflow:hidden; margin:0; background:var(--red-ui-primary-background,#fff); }
-.dbv-panel-title { display:flex; align-items:center; gap:8px; min-height:36px; box-sizing:border-box; padding:6px 10px; font-weight:600; border-bottom:1px solid #ccc; background:var(--red-ui-secondary-background,#f6f6f6); }
-.dbv-panel-title > span { font-weight:normal; color:#777; font-size:11px; } .dbv-pager { margin-left:auto; display:flex; gap:4px; }
-.dbv-grid-wrap { overflow:auto; max-height:180px; } .dbv-data .dbv-grid-wrap { max-height:360px; }
-.dbv-grid { width:100%; border-collapse:collapse; white-space:nowrap; font-size:12px; }
-.dbv-grid th,.dbv-grid td { box-sizing:border-box; padding:5px 10px; height:29px; border-right:1px solid #ddd; border-bottom:1px solid #ddd; text-align:left; max-width:240px; overflow:hidden; text-overflow:ellipsis; }
-.dbv-grid th { position:sticky; top:0; z-index:1; background:var(--red-ui-secondary-background,#f5f5f5); font-weight:600; }
-.dbv-grid tbody tr:hover { background:rgba(100,140,180,.12); } .dbv-grid td.dbv-null { color:#999; font-style:italic; } .dbv-empty { padding:15px; color:#888; }
-.dbv-explorer textarea.dbv-query-editor { display:block; width:100%; max-width:none; min-height:140px; height:140px; box-sizing:border-box; resize:vertical; margin:0; padding:10px; border:0; border-radius:0; box-shadow:none; font:13px/1.5 monospace; background:var(--red-ui-primary-background,#fff); color:inherit; }
-.dbv-query-toolbar { display:flex; align-items:center; gap:10px; margin:10px 0 12px; }
-.dbv-query-toolbar label { flex:none; margin:0; font-size:12px; font-weight:600; }
-.dbv-explorer input.dbv-query-params { display:block; flex:1 1 auto; min-width:0; max-width:none; width:auto; height:32px; box-sizing:border-box; margin:0; }
-.dbv-query-note { color:#777; font-size:12px; margin:0 0 8px; }
-.dbv-query-status { margin-left:8px; font-weight:normal; font-size:12px; overflow-wrap:anywhere; }
-@media(max-width:850px) { .dbv-nav { width:185px; flex-basis:185px; } .dbv-query-toolbar { flex-wrap:wrap; } }
+.database-view { height:100%; overflow:auto; padding:10px; box-sizing:border-box; }
+.database-view * { box-sizing:border-box; }
+.database-view input.dbv-input, .database-view select.dbv-input, .database-view textarea.dbv-input { width:100%; max-width:none; margin:4px 0; }
+.dbv-toolbar { display:flex; flex-wrap:wrap; gap:4px; margin:8px 0; }
+.dbv-tree { margin-top:10px; }
+.dbv-group { font-size:11px; font-weight:600; padding:8px 0 4px; color:#777; }
+.dbv-object { border:1px solid #ccc; margin:4px 0; }
+.dbv-object summary { cursor:pointer; padding:7px; background:var(--red-ui-secondary-background,#f4f4f4); overflow-wrap:anywhere; }
+.dbv-object-content { padding:8px; }
+.dbv-object-content h4 { margin:10px 0 4px; }
+.dbv-actions { display:flex; flex-wrap:wrap; gap:4px; margin:6px 0; }
+.dbv-actions .red-ui-button { margin:0; }
+.dbv-grid-wrap { width:100%; max-height:300px; overflow:auto; border:1px solid #ddd; }
+.dbv-grid { border-collapse:collapse; width:100%; font-size:12px; white-space:nowrap; }
+.dbv-grid th,.dbv-grid td { text-align:left; padding:5px 8px; border-right:1px solid #ddd; border-bottom:1px solid #ddd; max-width:240px; overflow:hidden; text-overflow:ellipsis; }
+.dbv-grid th { background:var(--red-ui-secondary-background,#f4f4f4); position:sticky; top:0; }
+.dbv-grid tr.dbv-row { cursor:context-menu; }
+.dbv-grid tr.dbv-row:hover { background:rgba(80,130,180,.15); }
+.dbv-null { color:#888; font-style:italic; }
+.dbv-form { border:1px solid #ccc; padding:8px; margin:8px 0; }
+.dbv-field { margin:8px 0; }
+.dbv-field label { display:block; font-weight:600; }
+.dbv-field-controls { display:flex; gap:4px; }
+.database-view .dbv-field-controls input { flex:1; min-width:0; width:0; }
+.database-view .dbv-field-controls select { flex:0 0 86px; width:86px; }
+.dbv-context-menu { position:fixed; z-index:99999; min-width:170px; background:var(--red-ui-primary-background,#fff); border:1px solid #aaa; box-shadow:0 3px 10px #0003; padding:4px 0; }
+.dbv-context-menu button { display:block; width:100%; text-align:left; padding:6px 12px; border:0; color:inherit; background:transparent; cursor:pointer; }
+.dbv-context-menu button:hover, .dbv-context-menu button:focus { background:rgba(80,130,180,.18); }
+.dbv-context-menu button:disabled { opacity:.45; cursor:not-allowed; }
 </style>
-
 <script type="text/javascript">
 (function() {
-    RED.plugins.registerPlugin("database-view", {
-        type: "database-view",
-        onadd: function() {
-            var root = $('<div class="database-view" style="height:100%;overflow:auto;padding:10px;box-sizing:border-box"></div>');
-            $('<label for="database-view-config" style="display:block;margin:0 0 5px;font-weight:600">Node-RED SQLite configuration</label>').appendTo(root);
-            var select = $('<select id="database-view-config" style="width:100%" aria-label="Node-RED SQLite configuration"></select>').appendTo(root);
-            var toolbar = $('<div style="margin:8px 0;display:flex;gap:4px;flex-wrap:wrap"></div>').appendTo(root);
-            function button(label, icon, action) {
-                return $('<button type="button" class="red-ui-button"></button>').append($('<i>').addClass('fa fa-' + icon)).append(document.createTextNode(' ' + label)).on('click', action).appendTo(toolbar);
-            }
-            var status = $('<div style="margin:6px 0" role="status"></div>').appendTo(root);
-            var body = $('<div></div>').appendTo(root);
-            var schema = [];
-            function message(text, error) { status.text(text).css('color', error ? '#b00' : ''); }
-            function api(path, method, data) {
-                return $.ajax({url:'database-view/' + path, method:method || 'GET', data:data && method === 'POST' ? JSON.stringify(data) : data, contentType:method === 'POST' ? 'application/json' : undefined}).fail(function(xhr) {
-                    message((xhr.responseJSON && xhr.responseJSON.error) || xhr.statusText || 'Communication error', true);
-                });
-            }
-            function id() { return encodeURIComponent(select.val() || ''); }
-            function identifier(s) { return '"' + String(s).replace(/"/g, '""') + '"'; }
-            function requireDb() { if (!select.val()) { message('Configure and deploy a SQLite connection first.', true); return false; } return true; }
-            function loadConnections() {
-                api('connections').done(function(items) {
-                    var previous = select.val(); select.empty();
-                    if (!items.length) select.append($('<option>').val('').text('No deployed SQLite configuration'));
-                    items.forEach(function(item) { select.append($('<option>').val(item.id).text('SQLite config: ' + item.id + ' (' + item.mode + ')')); });
-                    if (items.some(function(item) { return item.id === previous; })) select.val(previous);
-                    if (items.length) refresh(); else { schema = []; body.empty(); message('Configure a SQLite node and deploy the flow.'); }
-                });
-            }
-            function refresh() {
-                if (!requireDb()) return;
-                api(id() + '/schema').done(function(data) { schema = data.objects; body.empty(); message('Select Explorer to browse tables and data.'); });
-            }
+    RED.plugins.registerPlugin('database-view', {
+        type:'database-view',
+        onadd:function() {
+            var root=$('<div class="database-view"></div>');
+            $('<label for="database-view-config">Node-RED SQLite configuration</label>').appendTo(root);
+            var select=$('<select id="database-view-config" class="dbv-input" aria-label="Node-RED SQLite configuration"></select>').appendTo(root);
+            var toolbar=$('<div class="dbv-toolbar"></div>').appendTo(root);
+            var filter=$('<input type="search" class="dbv-input" placeholder="Filter tables and views" aria-label="Filter tables and views">').appendTo(root);
+            var status=$('<div role="status" style="margin:6px 0"></div>').appendTo(root);
+            var body=$('<div></div>').appendTo(root);
+            var tree=$('<div class="dbv-tree"></div>').appendTo(root);
+            var schema=[], expanded={}, generations={}, menu;
+            function button(label,icon,fn,container) { return $('<button type="button" class="red-ui-button red-ui-button-small"></button>').append($('<i>').addClass('fa fa-'+icon)).append(document.createTextNode(' '+label)).on('click',fn).appendTo(container||toolbar); }
+            function message(text,error) { status.text(text).css('color',error?'#b00':''); }
+            function api(path,method,data) { return $.ajax({url:'database-view/'+path,method:method||'GET',data:method==='POST'?JSON.stringify(data):data,contentType:method==='POST'?'application/json':undefined}).fail(function(xhr) { message((xhr.responseJSON&&xhr.responseJSON.error)||xhr.statusText||'Communication error',true); }); }
+            function id(){return encodeURIComponent(select.val()||'');}
+            function identifier(s){return '"'+String(s).replace(/"/g,'""')+'"';}
+            function requireDb(){if(!select.val()){message('Configure and deploy a SQLite connection first.',true);return false;}return true;}
+            function loadConnections(){api('connections').done(function(items){var old=select.val();select.empty();if(!items.length)select.append($('<option>').val('').text('No deployed SQLite configuration'));items.forEach(function(item){select.append($('<option>').val(item.id).text('SQLite config: '+item.id+' ('+item.mode+')'));});if(items.some(function(item){return item.id===old;}))select.val(old);if(items.length)refresh();else{schema=[];tree.empty();body.empty();message('Configure a SQLite node and deploy the flow.');}});}
+            function refresh(){if(!requireDb())return;api(id()+'/schema').done(function(data){schema=data.objects;body.empty();drawTree();message('Schema refreshed.');});}
+            function runSql(sql,params,done){api(id()+'/query','POST',{sql:sql,params:params||[]}).done(function(data){message('Statement executed.');if(done)done(data);});}
             function heading(text) { return $('<h4 style="margin:12px 0 6px"></h4>').text(text).appendTo(body); }
             function action(text, fn, container) { return $('<button type="button" class="red-ui-button red-ui-button-small" style="margin:2px"></button>').text(text).on('click', fn).appendTo(container || body); }
             function table(rows) {
@@ -124,168 +108,155 @@
                 });
                 action('Cancel', function() { body.empty(); });
             }
-            function openExplorer() {
-                if (!requireDb()) return;
-                var currentConnection = id();
-                RED.tray.show({
-                    title: 'SQLite Explorer', width: Infinity, overlay: true,
-                    buttons: [{text:'Close', click:function() { RED.tray.close(); }}],
-                    open: function(tray) {
-                        tray.find('.red-ui-tray-header').css({display:'flex', alignItems:'center'});
-                        tray.find('.red-ui-tray-titlebar').css({flex:'1 1 auto', minWidth:0});
-                        tray.find('.red-ui-tray-toolbar').css({flex:'0 0 auto', margin:0, padding:'4px 8px'});
-                        var host = tray.find('.red-ui-tray-body').empty().css({padding:0, overflow:'hidden'});
-                        var layout = $('<div class="dbv-explorer"></div>').appendTo(host);
-                        var side = $('<aside class="dbv-nav"></aside>').appendTo(layout);
-                        var main = $('<main class="dbv-main"></main>').appendTo(layout);
-                        $('<div class="dbv-nav-title"><i class="fa fa-database"></i> SQLITE CONFIGURATION</div>').appendTo(side);
-                        $('<div class="dbv-database"></div>').text(select.find(':selected').text()).appendTo(side);
-                        var queryButton = $('<button type="button" class="dbv-tree-item"><i class="fa fa-code"></i><span>SQL Editor</span></button>').appendTo(side);
-                        var filter = $('<input type="search" class="dbv-filter" placeholder="Filter tables and views" aria-label="Filter tables and views">').appendTo(side);
-                        var tree = $('<div class="dbv-tree"></div>').appendTo(side);
-                        var active = schema.find(function(o) { return o.type === 'table'; }) || schema.find(function(o) { return o.type === 'view'; }) || null;
-                        var page = 0, request = 0, queryText = '', queryParams = '';
-                        queryButton.on('click', function() { drawQuery(); });
-                        function drawTree() {
-                            tree.empty();
-                            var term = filter.val().toLowerCase();
-                            ['table','view'].forEach(function(kind) {
-                                var entries = schema.filter(function(o) { return o.type === kind && o.name.toLowerCase().indexOf(term) !== -1; });
-                                if (!entries.length) return;
-                                $('<div class="dbv-tree-heading"></div>').text((kind === 'table' ? 'TABLES' : 'VIEWS') + '  ' + entries.length).appendTo(tree);
-                                entries.forEach(function(o) {
-                                    var b = $('<button type="button" class="dbv-tree-item"></button>').toggleClass('selected', !!active && active.name === o.name).appendTo(tree);
-                                    $('<i class="fa"></i>').addClass(kind === 'table' ? 'fa-table' : 'fa-eye').appendTo(b);
-                                    $('<span></span>').text(o.name).appendTo(b);
-                                    b.on('click', function() { active = o; page = 0; queryButton.removeClass('selected'); drawTree(); render(); });
-                                });
-                            });
-                            var other = schema.filter(function(o) { return o.type !== 'table' && o.type !== 'view' && o.name.toLowerCase().indexOf(term) !== -1; });
-                            if (other.length) {
-                                $('<div class="dbv-tree-heading"></div>').text('OTHER OBJECTS  ' + other.length).appendTo(tree);
-                                other.forEach(function(o) {
-                                    var item = $('<button type="button" class="dbv-tree-item"></button>').appendTo(tree);
-                                    $('<i class="fa fa-cog"></i>').appendTo(item);
-                                    $('<span></span>').text(o.type + ': ' + o.name).appendTo(item);
-                                    item.on('click', function() { drawQuery(o.sql || ''); });
-                                });
-                            }
-                        }
-                        filter.on('input', drawTree);
-                        function grid(container, columns, rows, empty) {
-                            var wrap = $('<div class="dbv-grid-wrap"></div>').appendTo(container);
-                            var table = $('<table class="dbv-grid"></table>').appendTo(wrap);
-                            var head = $('<tr></tr>').appendTo($('<thead></thead>').appendTo(table));
-                            columns.forEach(function(col) { $('<th></th>').text(col.label).appendTo(head); });
-                            var tbody = $('<tbody></tbody>').appendTo(table);
-                            rows.forEach(function(row) {
-                                var tr = $('<tr></tr>').appendTo(tbody);
-                                columns.forEach(function(col) {
-                                    var value = row[col.key];
-                                    var cell = $('<td></td>').appendTo(tr);
-                                    if (value === null || value === undefined) cell.addClass('dbv-null').text('NULL');
-                                    else cell.text(typeof value === 'object' ? JSON.stringify(value) : String(value)).attr('title', typeof value === 'object' ? JSON.stringify(value) : String(value));
-                                });
-                            });
-                            if (!rows.length) $('<div class="dbv-empty"></div>').text(empty || 'No rows found.').appendTo(wrap);
-                        }
-                        function drawQuery(initial) {
-                            if (initial !== undefined) queryText = initial;
-                            ++request;
-                            queryButton.addClass('selected');
-                            tree.find('.dbv-tree-item').removeClass('selected');
-                            main.empty();
-                            var header = $('<div class="dbv-header"></div>').appendTo(main);
-                            var title = $('<div></div>').appendTo(header);
-                            $('<div class="dbv-kicker">SQLITE QUERIES</div>').appendTo(title);
-                            $('<h2>SQL Editor</h2>').appendTo(title);
-                            var content = $('<div class="dbv-content"></div>').appendTo(main);
-                            $('<p class="dbv-query-note"></p>').text('Run one statement at a time. Changes are applied immediately.').appendTo(content);
-                            var panel = $('<section class="dbv-panel"></section>').appendTo(content);
-                            $('<div class="dbv-panel-title"><i class="fa fa-code"></i> SQL statement</div>').appendTo(panel);
-                            var sql = $('<textarea class="dbv-query-editor" aria-label="SQL statement" spellcheck="false" placeholder="Enter your SQL query here"></textarea>').val(queryText).appendTo(panel);
-                            sql.on('input', function() { queryText = sql.val(); });
-                            var actions = $('<div class="dbv-query-toolbar"></div>').appendTo(content);
-                            $('<label>Parameters</label>').appendTo(actions);
-                            var params = $('<input class="dbv-query-params" aria-label="JSON parameters" placeholder="Optional JSON: [] or {}">').val(queryParams).appendTo(actions);
-                            params.on('input', function() { queryParams = params.val(); });
-                            var run = $('<button type="button" class="red-ui-button primary"><i class="fa fa-play"></i> Run</button>').appendTo(actions);
-                            var result = $('<section class="dbv-panel dbv-data"></section>').appendTo(content);
-                            var resultTitle = $('<div class="dbv-panel-title"><i class="fa fa-table"></i> Results <span class="dbv-query-status"></span></div>').appendTo(result);
-                            var resultBody = $('<div></div>').appendTo(result);
-                            run.on('click', function() {
-                                var values;
-                                try { values = params.val().trim() ? JSON.parse(params.val()) : []; }
-                                catch (e) { resultTitle.find('span').text('Invalid JSON parameters: ' + e.message); return; }
-                                queryText = sql.val(); queryParams = params.val();
-                                var token = ++request;
-                                run.prop('disabled', true); resultBody.empty(); resultTitle.find('span').text('Running...');
-                                api(currentConnection + '/query', 'POST', {sql:queryText,params:values}).done(function(data) {
-                                    if (token !== request) return;
-                                    resultTitle.find('span').text(data.rows.length + ' row(s) returned.');
-                                    var names = data.rows.length ? Object.keys(data.rows[0]) : [];
-                                    grid(resultBody, names.map(function(n) { return {key:n,label:n}; }), data.rows, 'Statement executed with no rows returned.');
-                                }).fail(function(xhr) {
-                                    if (token === request) resultTitle.find('span').text((xhr.responseJSON && xhr.responseJSON.error) || 'Error executing SQL.');
-                                }).always(function() { run.prop('disabled', false); });
-                            });
-                        }
-                        function render() {
-                            if (!active) { main.empty().append($('<div class="dbv-welcome"></div>').text('Select a table or view to explore its structure and data.')); return; }
-                            var obj = active, token = ++request;
-                            main.empty();
-                            var header = $('<div class="dbv-header"></div>').appendTo(main);
-                            var title = $('<div></div>').appendTo(header);
-                            $('<div class="dbv-kicker"></div>').text(obj.type === 'table' ? 'SQLITE TABLE' : 'SQLITE VIEW').appendTo(title);
-                            $('<h2></h2>').text(obj.name).appendTo(title);
-                            var controls = $('<div class="dbv-actions"></div>').appendTo(header);
-                            $('<button type="button" class="red-ui-button"><i class="fa fa-refresh"></i> Refresh data</button>').on('click',render).appendTo(controls);
-                            $('<button type="button" class="red-ui-button"><i class="fa fa-code"></i> Query table</button>').on('click', function() { drawQuery('SELECT * FROM ' + identifier(obj.name) + ' LIMIT 100'); }).appendTo(controls);
-                            $('<button type="button" class="red-ui-button"><i class="fa fa-file-code-o"></i> Definition</button>').on('click', function() { drawQuery(obj.sql || ''); }).appendTo(controls);
-                            var content = $('<div class="dbv-content"></div>').appendTo(main);
-                            var overview = $('<div class="dbv-overview"></div>').appendTo(content);
-                            var columnsPanel = $('<section class="dbv-panel"></section>').appendTo(overview);
-                            $('<div class="dbv-panel-title"><i class="fa fa-columns"></i> Columns <span></span></div>').appendTo(columnsPanel).find('span').text((obj.columns || []).length);
-                            var colRows = (obj.columns || []).map(function(c) { return {name:c.name,type:c.type || '—',key:c.pk ? 'PK ' + c.pk : '—',required:c.notnull ? 'Yes' : 'No',defaultValue:c.dflt_value}; });
-                            grid(columnsPanel,[{key:'name',label:'Name'},{key:'type',label:'Type'},{key:'key',label:'Key'},{key:'required',label:'Required'},{key:'defaultValue',label:'Default'}],colRows,'No columns found.');
-                            var relPanel = $('<section class="dbv-panel"></section>').appendTo(overview);
-                            $('<div class="dbv-panel-title"><i class="fa fa-link"></i> Relationships <span></span></div>').appendTo(relPanel).find('span').text((obj.foreignKeys || []).length);
-                            var relRows = (obj.foreignKeys || []).map(function(f) { return {column:f.from,target:f.table + '.' + (f.to || '(PK)'),update:f.on_update,remove:f.on_delete}; });
-                            grid(relPanel,[{key:'column',label:'Column'},{key:'target',label:'Reference'},{key:'update',label:'On update'},{key:'remove',label:'On delete'}],relRows,'No foreign keys declared.');
-                            var indexPanel = $('<section class="dbv-panel"></section>').appendTo(overview);
-                            $('<div class="dbv-panel-title"><i class="fa fa-list"></i> Indexes <span></span></div>').appendTo(indexPanel).find('span').text((obj.indexes || []).length);
-                            var indexRows = (obj.indexes || []).map(function(index) { return {name:index.name,unique:index.unique ? 'Yes' : 'No',origin:index.origin}; });
-                            grid(indexPanel,[{key:'name',label:'Name'},{key:'unique',label:'Unique'},{key:'origin',label:'Origin'}],indexRows,'No indexes found.');
-                            var dataPanel = $('<section class="dbv-panel dbv-data" style="margin-bottom:12px"></section>').insertBefore(overview);
-                            var dataTitle = $('<div class="dbv-panel-title"><i class="fa fa-table"></i> Data <span class="dbv-data-count">Loading...</span></div>').appendTo(dataPanel);
-                            var pager = $('<div class="dbv-pager"></div>').appendTo(dataTitle);
-                            var previous = $('<button type="button" class="red-ui-button red-ui-button-small">Previous</button>').prop('disabled',page === 0).appendTo(pager);
-                            var next = $('<button type="button" class="red-ui-button red-ui-button-small">Next</button>').prop('disabled',true).appendTo(pager);
-                            previous.on('click',function(){ page = Math.max(0,page - 100); render(); });
-                            next.on('click',function(){ page += 100; render(); });
-                            api(currentConnection + '/rows','GET',{table:obj.name,offset:page}).done(function(data) {
-                                if (token !== request) return;
-                                dataTitle.find('.dbv-data-count').text(data.rows.length + ' row(s) · starting at ' + (page + 1));
-                                next.prop('disabled',data.rows.length < 100);
-                                var names = (obj.columns || []).map(function(c){return c.name;});
-                                if (data.rows.length) names = Object.keys(data.rows[0]);
-                                grid(dataPanel,names.map(function(n){return {key:n,label:n};}),data.rows);
-                            }).fail(function(xhr) {
-                                if (token === request) dataTitle.find('.dbv-data-count').text((xhr.responseJSON && xhr.responseJSON.error) || 'Error loading data');
-                            });
-                        }
-                        drawTree(); render();
-                    }
-                });
-            }
 
-            button('Explorer', 'table', openExplorer);
-            button('Refresh', 'refresh', loadConnections); button('New table', 'plus', createTable); button('SQL', 'code', function() { showQuery(''); });
-            select.on('change', refresh);
-            RED.sidebar.addTab({id:'database-view', label:'Database', name:'Database', iconClass:'fa fa-database', content:root});
+            function closeMenu(){if(menu){menu.remove();menu=null;}}
+            function showMenu(event,entries){
+                event.preventDefault(); event.stopPropagation(); closeMenu();
+                menu=$('<div class="dbv-context-menu" role="menu"></div>').appendTo('body');
+                entries.forEach(function(entry){$('<button type="button" role="menuitem"></button>').text(entry.label).prop('disabled',!!entry.disabled).on('click',function(){closeMenu();entry.action();}).appendTo(menu);});
+                var maxX=Math.max(0,window.innerWidth-menu.outerWidth()-4), maxY=Math.max(0,window.innerHeight-menu.outerHeight()-4);
+                menu.css({left:Math.min(event.clientX,maxX),top:Math.min(event.clientY,maxY)});
+            }
+            $(document).on('mousedown.database-view-context',function(event){if(menu&&!$(event.target).closest('.dbv-context-menu').length)closeMenu();});
+            $(document).on('keydown.database-view-context',function(event){if(event.key==='Escape')closeMenu();});
+            function sqlDefinition(obj){showQuery(obj.sql||'');}
+            function schemaAction(obj,kind){
+                if(kind==='drop'){
+                    if(!window.confirm('Permanently delete table "'+obj.name+'" and all of its records?'))return;
+                    runSql('DROP TABLE '+identifier(obj.name),[],function(){expanded={};refresh();});
+                    return;
+                }
+                body.empty();
+                var labels={rename:'Rename table',add:'Add column',renamecolumn:'Rename column',dropcolumn:'Drop column'};
+                var form=$('<div class="dbv-form"></div>').appendTo(body);
+                $('<h4></h4>').text(labels[kind]+': '+obj.name).appendTo(form);
+                var column, input, type;
+                if(kind==='renamecolumn'||kind==='dropcolumn'){
+                    $('<label>Column</label>').appendTo(form);
+                    column=$('<select class="dbv-input" aria-label="Column"></select>').appendTo(form);
+                    obj.columns.forEach(function(c){column.append($('<option></option>').val(c.name).text(c.name));});
+                }
+                if(kind==='rename'||kind==='add'||kind==='renamecolumn'){
+                    $('<label></label>').text(kind==='rename'?'New table name':'New column name').appendTo(form);
+                    input=$('<input type="text" class="dbv-input">').attr('aria-label',kind==='rename'?'New table name':'New column name').appendTo(form);
+                    if(kind==='rename')input.val(obj.name);
+                }
+                if(kind==='add'){
+                    $('<label>Column type</label>').appendTo(form);
+                    type=$('<select class="dbv-input" aria-label="Column type"><option>TEXT</option><option>INTEGER</option><option>REAL</option><option>NUMERIC</option><option>BLOB</option></select>').appendTo(form);
+                }
+                var actions=$('<div class="dbv-actions"></div>').appendTo(form);
+                button(kind==='dropcolumn'?'Drop':'Save','check',function(){
+                    var name=input?input.val().trim():'', selected=column?column.val():null, sql;
+                    if(input&&!name){message('Enter a name.',true);return;}
+                    if(column&&!selected){message('Select a column.',true);return;}
+                    if(kind==='rename')sql='ALTER TABLE '+identifier(obj.name)+' RENAME TO '+identifier(name);
+                    else if(kind==='add')sql='ALTER TABLE '+identifier(obj.name)+' ADD COLUMN '+identifier(name)+' '+type.val();
+                    else if(kind==='renamecolumn')sql='ALTER TABLE '+identifier(obj.name)+' RENAME COLUMN '+identifier(selected)+' TO '+identifier(name);
+                    else {if(!window.confirm('Permanently remove column "'+selected+'" from "'+obj.name+'"?'))return;sql='ALTER TABLE '+identifier(obj.name)+' DROP COLUMN '+identifier(selected);}
+                    runSql(sql,[],function(){expanded={};refresh();});
+                },actions);
+                button('Cancel','times',function(){form.remove();},actions);
+            }
+            function grid(target,columns,rows,rowAction){
+                var wrap=$('<div class="dbv-grid-wrap"></div>').appendTo(target);
+                var t=$('<table class="dbv-grid"></table>').appendTo(wrap);
+                var tr=$('<tr></tr>').appendTo($('<thead></thead>').appendTo(t));
+                columns.forEach(function(c){$('<th></th>').text(c.label).appendTo(tr);});
+                if(rowAction)$('<th>Actions</th>').appendTo(tr);
+                var tbody=$('<tbody></tbody>').appendTo(t);
+                rows.forEach(function(row){var line=$('<tr></tr>').appendTo(tbody);columns.forEach(function(c){var value=row[c.key];var cell=$('<td></td>').appendTo(line);if(value===null||value===undefined)cell.addClass('dbv-null').text('NULL');else cell.text(typeof value==='object'?JSON.stringify(value):String(value));});if(rowAction){line.addClass('dbv-row').on('contextmenu',function(e){rowAction(e,row);});var actions=$('<td></td>').appendTo(line);button('Edit','pencil',function(){rowAction(null,row,'edit');},actions);button('Delete','trash',function(){rowAction(null,row,'delete');},actions);}});
+                if(!rows.length)$('<div style="padding:8px;color:#777"></div>').text('No rows found.').appendTo(target);
+            }
+            function keysFor(obj,row){
+                var keys=obj.columns.filter(function(c){return c.pk;}).sort(function(a,b){return a.pk-b.pk;});
+                if(!keys.length)throw new Error('Editing or deleting records requires a primary key.');
+                if(keys.some(function(c){return row[c.name]===null||row[c.name]===undefined||typeof row[c.name]==='object';}))throw new Error('The primary key must contain non-NULL scalar values.');
+                return keys;
+            }
+            function deleteRow(obj,row,reload){
+                var keys;try{keys=keysFor(obj,row);}catch(e){message(e.message,true);return;}
+                if(!window.confirm('Permanently delete this record from "'+obj.name+'"?'))return;
+                runSql('DELETE FROM '+identifier(obj.name)+' WHERE '+keys.map(function(c){return identifier(c.name)+' IS ?';}).join(' AND '),keys.map(function(c){return row[c.name];}),reload);
+            }
+            function recordForm(obj,row,reload,container){
+                var editing=!!row,keys;
+                if(editing){try{keys=keysFor(obj,row);}catch(e){message(e.message,true);return;}}
+                container.find('.dbv-form').remove();
+                var form=$('<div class="dbv-form"></div>').prependTo(container);
+                $('<h4></h4>').text((editing?'Edit record: ':'Insert record: ')+obj.name).appendTo(form);
+                $('<p style="font-size:11px;color:#777"></p>').text('Choose Text, Number, NULL, or Omit. Omit leaves the column unchanged or uses its default.').appendTo(form);
+                var controls=[];
+                obj.columns.forEach(function(col){
+                    var value=editing?row[col.name]:undefined;
+                    var field=$('<div class="dbv-field"></div>').appendTo(form);
+                    $('<label></label>').text(col.name+' ('+(col.type||'ANY')+')'+(col.pk?' · PK':'')).appendTo(field);
+                    var group=$('<div class="dbv-field-controls"></div>').appendTo(field);
+                    var input=$('<input class="dbv-input" type="text">').attr('aria-label',col.name+' value').appendTo(group);
+                    var mode=$('<select class="dbv-input"><option value="omit">Omit</option><option value="text">Text</option><option value="number">Number</option><option value="null">NULL</option></select>').attr('aria-label',col.name+' value type').appendTo(group);
+                    if(editing && value!==undefined){if(value===null)mode.val('null');else if(typeof value==='number'){mode.val('number');input.val(String(value));}else if(typeof value==='string'){mode.val('text');input.val(value);}else{mode.val('omit');input.attr('placeholder','Binary value: omit to preserve');}}
+                    mode.on('change',function(){input.prop('disabled',mode.val()==='omit'||mode.val()==='null');}).trigger('change');
+                    controls.push({col:col,input:input,mode:mode});
+                });
+                var actions=$('<div class="dbv-actions"></div>').appendTo(form);
+                button(editing?'Save':'Insert','check',function(){
+                    var fields=[],values=[];
+                    try{controls.forEach(function(c){var mode=c.mode.val(),v=c.input.val();if(mode==='omit')return;if(mode==='null')v=null;else if(mode==='number'){if(!v.trim()||!Number.isFinite(Number(v)))throw new Error('Enter a valid number for '+c.col.name+'.');v=Number(v);}fields.push(c.col.name);values.push(v);});}catch(e){message(e.message,true);return;}
+                    var sql;
+                    if(editing){if(!fields.length){message('Choose at least one field to update.',true);return;}sql='UPDATE '+identifier(obj.name)+' SET '+fields.map(function(n){return identifier(n)+' = ?';}).join(', ')+' WHERE '+keys.map(function(c){return identifier(c.name)+' IS ?';}).join(' AND ');values=values.concat(keys.map(function(c){return row[c.name];}));}
+                    else sql=fields.length?'INSERT INTO '+identifier(obj.name)+' ('+fields.map(identifier).join(', ')+') VALUES ('+fields.map(function(){return '?';}).join(', ')+')':'INSERT INTO '+identifier(obj.name)+' DEFAULT VALUES';
+                    runSql(sql,values,function(){form.remove();reload();});
+                },actions);
+                button('Cancel','times',function(){form.remove();},actions);
+            }
+            function tableMenu(event,obj,open,container,reload){
+                var writable=obj.type==='table';
+                var entries=[{label:'Show data',action:open},{label:'Insert record',disabled:!writable,action:function(){open();recordForm(obj,null,reload,container);}},{label:'Query table',action:function(){showQuery('SELECT * FROM '+identifier(obj.name)+' LIMIT 100');}},{label:'SQL definition',action:function(){sqlDefinition(obj);}},{label:'Rename table',disabled:!writable,action:function(){schemaAction(obj,'rename');}},{label:'Add column',disabled:!writable,action:function(){schemaAction(obj,'add');}},{label:'Rename column',disabled:!writable,action:function(){schemaAction(obj,'renamecolumn');}},{label:'Drop column',disabled:!writable,action:function(){schemaAction(obj,'dropcolumn');}},{label:'Drop table',disabled:!writable,action:function(){schemaAction(obj,'drop');}}];
+                showMenu(event,entries);
+            }
+            function drawTree(){
+                tree.empty();closeMenu();var term=filter.val().toLowerCase();
+                var objects=schema.filter(function(o){return (o.type==='table'||o.type==='view')&&o.name.toLowerCase().indexOf(term)!==-1;});
+                $('<div class="dbv-group"></div>').text('SCHEMA · '+objects.length+' object(s)').on('contextmenu',function(e){showMenu(e,[{label:'Create table',action:createTable},{label:'Refresh schema',action:refresh},{label:'SQL editor',action:function(){showQuery('');}}]);}).appendTo(tree);
+                if(!objects.length)$('<p></p>').text('No matching tables or views.').appendTo(tree);
+                objects.forEach(function(obj){
+                    var details=$('<details class="dbv-object"></details>').prop('open',!!expanded[obj.name]).appendTo(tree);
+                    var summary=$('<summary></summary>').append($('<i class="fa"></i>').addClass(obj.type==='table'?'fa-table':'fa-eye')).append(document.createTextNode(' '+obj.name)).appendTo(details);
+                    var content=$('<div class="dbv-object-content"></div>').appendTo(details);
+                    var page=0, counter=0;
+                    function load(){
+                        var token=++counter, target=content.find('.dbv-records');target.empty().text('Loading...');
+                        api(id()+'/rows','GET',{table:obj.name,offset:page}).done(function(data){if(token!==counter)return;target.empty();var local=$('<input type="search" class="dbv-input" aria-label="Filter loaded rows" placeholder="Filter loaded rows">').appendTo(target);var gridHost=$('<div></div>').appendTo(target);var pages=$('<div class="dbv-actions"></div>').appendTo(target);var previous=button('Previous','angle-left',function(){page=Math.max(0,page-100);load();},pages).prop('disabled',page===0);var next=button('Next','angle-right',function(){page+=100;load();},pages).prop('disabled',data.rows.length<100);$('<span></span>').text(data.rows.length+' row(s) · starting at '+(page+1)).appendTo(pages);function renderRows(){var search=local.val().toLowerCase();var rows=data.rows.filter(function(row){return Object.values(row).some(function(v){return v!==null&&String(v).toLowerCase().indexOf(search)!==-1;});});gridHost.empty();var cols=obj.columns.map(function(c){return {key:c.name,label:c.name};});if(data.rows.length)cols=Object.keys(data.rows[0]).map(function(n){return {key:n,label:n};});grid(gridHost,cols,rows,obj.type==='table'?function(e,row,cmd){if(cmd==='edit'){recordForm(obj,row,load,content);return;}if(cmd==='delete'){deleteRow(obj,row,load);return;}showMenu(e,[{label:'Edit record',action:function(){recordForm(obj,row,load,content);}},{label:'Delete record',action:function(){deleteRow(obj,row,load);}}]);}:null);}local.on('input',renderRows);renderRows();});
+                    }
+                    function open(){if(!details.prop('open')){details.prop('open',true);expanded[obj.name]=true;load();}}
+                    summary.on('contextmenu',function(e){tableMenu(e,obj,open,content,load);});
+                    details.on('toggle',function(){expanded[obj.name]=details.prop('open');if(details.prop('open'))load();});
+                    var buttons=$('<div class="dbv-actions"></div>').appendTo(content);
+                    if(obj.type==='table')button('Insert','plus',function(){recordForm(obj,null,load,content);},buttons);
+                    button('Query','code',function(){showQuery('SELECT * FROM '+identifier(obj.name)+' LIMIT 100');},buttons);
+                    button('Definition','file-code-o',function(){sqlDefinition(obj);},buttons);
+                    button('Reload','refresh',load,buttons);
+                    $('<h4>Data</h4>').appendTo(content);$('<div class="dbv-records"></div>').appendTo(content);
+                    $('<h4>Columns</h4>').appendTo(content);
+                    grid(content,[{key:'name',label:'Name'},{key:'type',label:'Type'},{key:'pk',label:'PK'},{key:'notnull',label:'Not null'},{key:'dflt_value',label:'Default'}],obj.columns||[]);
+                    $('<h4>Relationships</h4>').appendTo(content);
+                    grid(content,[{key:'from',label:'Column'},{key:'table',label:'Table'},{key:'to',label:'Referenced column'},{key:'on_update',label:'On update'},{key:'on_delete',label:'On delete'}],obj.foreignKeys||[]);
+                    $('<h4>Indexes</h4>').appendTo(content);
+                    grid(content,[{key:'name',label:'Name'},{key:'unique',label:'Unique'},{key:'origin',label:'Origin'}],obj.indexes||[]);
+                    if(details.prop('open'))load();
+                });
+                var others=schema.filter(function(o){return o.type!=='table'&&o.type!=='view'&&o.name.toLowerCase().indexOf(term)!==-1;});
+                if(others.length){$('<div class="dbv-group">OTHER OBJECTS</div>').appendTo(tree);others.forEach(function(obj){var b=$('<button type="button" class="red-ui-button red-ui-button-small" style="display:block;margin:4px 0"></button>').text(obj.type+': '+obj.name).appendTo(tree);b.on('click',function(){sqlDefinition(obj);}).on('contextmenu',function(e){showMenu(e,[{label:'SQL definition',action:function(){sqlDefinition(obj);}}]);});});}
+            }
+            button('Refresh','refresh',loadConnections);
+            button('New table','plus',createTable);
+            button('SQL','code',function(){showQuery('');});
+            filter.on('input',drawTree);
+            select.on('change',function(){expanded={};refresh();});
+            RED.sidebar.addTab({id:'database-view',label:'Database',name:'Database',iconClass:'fa fa-database',content:root});
             loadConnections();
         },
-        onremove: function() { RED.sidebar.removeTab('database-view'); }
+        onremove:function() { $(document).off('.database-view-context'); $('.dbv-context-menu').remove(); RED.sidebar.removeTab('database-view'); }
     });
 })();
 </script>
