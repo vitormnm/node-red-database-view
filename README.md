@@ -26,7 +26,7 @@ Restart Node-RED and reload the editor. Open the **Database** sidebar and select
 
 ### Expanded explorer
 
-In the **Database** sidebar, select a configuration and click **Explorer**. The left navigation filters tables and views. Selecting an object shows grids for its columns, declared relationships, and data, with 100 rows per page. The **SQL Editor** executes a statement and shows its results in the explorer. **Query table** opens the editor with a query for the selected table. Refresh the schema in the sidebar after schema changes.
+In the **Database** sidebar, select a configuration and click **Explorer**. The explorer opens the first table automatically, with its data shown above its columns, relationships, and indexes. The single navigation list filters tables, views, and other schema objects. Selecting a table or view displays its details and data, with 100 rows per page. Select an index or trigger to inspect its SQL definition. **Definition** opens the selected table or view definition, and **Query table** opens a query for it. The **SQL Editor** executes statements and displays results in the explorer. Use **Refresh** in the sidebar after schema changes.
 
 ## Security and limitations
 
