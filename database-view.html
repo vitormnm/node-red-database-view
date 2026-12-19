@@ -97,7 +97,7 @@
                     button('Remove', 'trash', function() { row.remove(); updateColumnNumbers(); }, header);
                     var nameField = $('<div class="dbv-field"></div>').appendTo(row);
                     $('<label>Column name</label>').appendTo(nameField);
-                    var n = $('<input class="dbv-input" placeholder="Column name" aria-label="Column name">').appendTo(nameField);
+                    var n = $('<input type="text" class="dbv-input" placeholder="Column name" aria-label="Column name">').appendTo(nameField);
                     var typeField = $('<div class="dbv-field"></div>').appendTo(row);
                     $('<label>Type</label>').appendTo(typeField);
                     var type = $('<select class="dbv-input" aria-label="Type"><option>INTEGER</option><option>TEXT</option><option>REAL</option><option>NUMERIC</option><option>BLOB</option></select>').appendTo(typeField);
