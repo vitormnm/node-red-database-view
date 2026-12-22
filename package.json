@@ -1,7 +1,7 @@
 {
-  "name": "node-red-database-view",
+  "name": "@vitormnm/node-red-database-explorer",
   "version": "0.1.0",
-  "description": "SQLite database explorer for the Node-RED editor",
+  "description": "Database explorer for SQLite and MySQL connections in the Node-RED editor",
   "license": "Apache-2.0",
   "engines": { "node": ">=18" },
   "node-red": { "version": ">=3.1.0", "plugins": { "database-view": "database-view.js" } },

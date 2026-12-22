@@ -41,21 +41,21 @@
         type:'database-view',
         onadd:function() {
             var root=$('<div class="database-view"></div>');
-            $('<label for="database-view-config">Node-RED SQLite configuration</label>').appendTo(root);
-            var select=$('<select id="database-view-config" class="dbv-input" aria-label="Node-RED SQLite configuration"></select>').appendTo(root);
+            $('<label for="database-view-config">Node-RED database configuration</label>').appendTo(root);
+            var select=$('<select id="database-view-config" class="dbv-input" aria-label="Node-RED database configuration"></select>').appendTo(root);
             var toolbar=$('<div class="dbv-toolbar"></div>').appendTo(root);
             var filter=$('<input type="search" class="dbv-input" placeholder="Filter tables and views" aria-label="Filter tables and views">').appendTo(root);
             var status=$('<div role="status" style="margin:6px 0"></div>').appendTo(root);
             var body=$('<div></div>').appendTo(root);
             var tree=$('<div class="dbv-tree"></div>').appendTo(root);
-            var schema=[], expanded={}, generations={}, menu;
+            var schema=[], expanded={}, generations={}, menu, databaseKind='sqlite';
             function button(label,icon,fn,container) { return $('<button type="button" class="red-ui-button red-ui-button-small"></button>').append($('<i>').addClass('fa fa-'+icon)).append(document.createTextNode(' '+label)).on('click',fn).appendTo(container||toolbar); }
             function message(text,error) { status.text(text).css('color',error?'#b00':''); }
             function api(path,method,data) { return $.ajax({url:'database-view/'+path,method:method||'GET',data:method==='POST'?JSON.stringify(data):data,contentType:method==='POST'?'application/json':undefined}).fail(function(xhr) { message((xhr.responseJSON&&xhr.responseJSON.error)||xhr.statusText||'Communication error',true); }); }
             function id(){return encodeURIComponent(select.val()||'');}
-            function identifier(s){return '"'+String(s).replace(/"/g,'""')+'"';}
-            function requireDb(){if(!select.val()){message('Configure and deploy a SQLite connection first.',true);return false;}return true;}
-            function loadConnections(){api('connections').done(function(items){var old=select.val();select.empty();if(!items.length)select.append($('<option>').val('').text('No deployed SQLite configuration'));items.forEach(function(item){select.append($('<option>').val(item.id).text(item.name||item.id));});if(items.some(function(item){return item.id===old;}))select.val(old);if(items.length)refresh();else{schema=[];tree.empty();body.empty();message('Configure a SQLite node and deploy the flow.');}});}
+            function identifier(s){var value=String(s);return databaseKind==='mysql'?'`'+value.replace(/`/g,'``')+'`':'"'+value.replace(/"/g,'""')+'"';}
+            function requireDb(){if(!select.val()){message('Configure and deploy a database connection first.',true);return false;}return true;}
+            function loadConnections(){api('connections').done(function(items){var old=select.val();select.empty();if(!items.length)select.append($('<option>').val('').text('No deployed database configuration'));items.forEach(function(item){select.append($('<option>').val(item.id).text((item.kind==='mysql'?'MySQL: ':'SQLite: ')+(item.name||item.id)).data('kind',item.kind));});if(items.some(function(item){return item.id===old;}))select.val(old);databaseKind=select.find('option:selected').data('kind')||'sqlite';if(items.length)refresh();else{schema=[];tree.empty();body.empty();message('Configure a database node and deploy the flow.');}});}
             function refresh(){if(!requireDb())return;api(id()+'/schema').done(function(data){schema=data.objects;body.empty();drawTree();message('Schema refreshed.');});}
             function runSql(sql,params,done){api(id()+'/query','POST',{sql:sql,params:params||[]}).done(function(data){message('Statement executed.');if(done)done(data);});}
             function heading(text) { return $('<h4 style="margin:12px 0 6px"></h4>').text(text).appendTo(body); }
@@ -195,10 +195,20 @@
                 if(keys.some(function(c){return row[c.name]===null||row[c.name]===undefined||typeof row[c.name]==='object';}))throw new Error('The primary key must contain non-NULL scalar values.');
                 return keys;
             }
+            function keyPredicate(keys){return keys.map(function(c){return identifier(c.name)+(databaseKind==='mysql'?' <=> ?':' IS ?');}).join(' AND ');}
+            function isDateColumn(type){return /^(date|datetime|timestamp|time)/i.test(String(type||''));}
+            function normalizeDateValue(value,type){
+                if(!isDateColumn(type))return value;
+                var text=value instanceof Date?(isNaN(value.getTime())?'':String(value.getUTCFullYear()).padStart(4,'0')+'-'+String(value.getUTCMonth()+1).padStart(2,'0')+'-'+String(value.getUTCDate()).padStart(2,'0')+' '+String(value.getUTCHours()).padStart(2,'0')+':'+String(value.getUTCMinutes()).padStart(2,'0')+':'+String(value.getUTCSeconds()).padStart(2,'0')):String(value).trim();
+                if(!text)return text;
+                if(/^\d{4}-\d{2}-\d{2}T/.test(text)){var date=new Date(text);if(!isNaN(date.getTime()))text=String(date.getUTCFullYear()).padStart(4,'0')+'-'+String(date.getUTCMonth()+1).padStart(2,'0')+'-'+String(date.getUTCDate()).padStart(2,'0')+' '+String(date.getUTCHours()).padStart(2,'0')+':'+String(date.getUTCMinutes()).padStart(2,'0')+':'+String(date.getUTCSeconds()).padStart(2,'0');}
+                if(/^date$/i.test(String(type)))return text.slice(0,10);
+                return text.replace('T',' ').replace(/Z$/,'');
+            }
             function deleteRow(obj,row,reload){
                 var keys;try{keys=keysFor(obj,row);}catch(e){message(e.message,true);return;}
                 if(!window.confirm('Permanently delete this record from "'+obj.name+'"?'))return;
-                runSql('DELETE FROM '+identifier(obj.name)+' WHERE '+keys.map(function(c){return identifier(c.name)+' IS ?';}).join(' AND '),keys.map(function(c){return row[c.name];}),reload);
+                runSql('DELETE FROM '+identifier(obj.name)+' WHERE '+keyPredicate(keys),keys.map(function(c){return row[c.name];}),reload);
             }
             function recordForm(obj,row,reload,container){
                 var editing=!!row,keys;
@@ -215,16 +225,16 @@
                     var group=$('<div class="dbv-field-controls"></div>').appendTo(field);
                     var input=$('<input class="dbv-input" type="text">').attr('aria-label',col.name+' value').appendTo(group);
                     var mode=$('<select class="dbv-input"><option value="omit">Omit</option><option value="text">Text</option><option value="number">Number</option><option value="null">NULL</option></select>').attr('aria-label',col.name+' value type').appendTo(group);
-                    if(editing && value!==undefined){if(value===null)mode.val('null');else if(typeof value==='number'){mode.val('number');input.val(String(value));}else if(typeof value==='string'){mode.val('text');input.val(value);}else{mode.val('omit');input.attr('placeholder','Binary value: omit to preserve');}}
+                    if(editing && value!==undefined){if(value===null)mode.val('null');else if(isDateColumn(col.type)){mode.val('text');input.val(normalizeDateValue(value,col.type));}else if(typeof value==='number'){mode.val('number');input.val(String(value));}else if(typeof value==='string'){mode.val('text');input.val(value);}else{mode.val('omit');input.attr('placeholder','Binary value: omit to preserve');}}
                     mode.on('change',function(){input.prop('disabled',mode.val()==='omit'||mode.val()==='null');}).trigger('change');
                     controls.push({col:col,input:input,mode:mode});
                 });
                 var actions=$('<div class="dbv-actions"></div>').appendTo(form);
                 button(editing?'Save':'Insert','check',function(){
                     var fields=[],values=[];
-                    try{controls.forEach(function(c){var mode=c.mode.val(),v=c.input.val();if(mode==='omit')return;if(mode==='null')v=null;else if(mode==='number'){if(!v.trim()||!Number.isFinite(Number(v)))throw new Error('Enter a valid number for '+c.col.name+'.');v=Number(v);}fields.push(c.col.name);values.push(v);});}catch(e){message(e.message,true);return;}
+                    try{controls.forEach(function(c){var mode=c.mode.val(),v=c.input.val();if(mode==='omit')return;if(mode==='null')v=null;else if(mode==='number'){if(!v.trim()||!Number.isFinite(Number(v)))throw new Error('Enter a valid number for '+c.col.name+'.');v=Number(v);}else v=normalizeDateValue(v,c.col.type);fields.push(c.col.name);values.push(v);});}catch(e){message(e.message,true);return;}
                     var sql;
-                    if(editing){if(!fields.length){message('Choose at least one field to update.',true);return;}sql='UPDATE '+identifier(obj.name)+' SET '+fields.map(function(n){return identifier(n)+' = ?';}).join(', ')+' WHERE '+keys.map(function(c){return identifier(c.name)+' IS ?';}).join(' AND ');values=values.concat(keys.map(function(c){return row[c.name];}));}
+                    if(editing){if(!fields.length){message('Choose at least one field to update.',true);return;}sql='UPDATE '+identifier(obj.name)+' SET '+fields.map(function(n){return identifier(n)+' = ?';}).join(', ')+' WHERE '+keyPredicate(keys);values=values.concat(keys.map(function(c){return row[c.name];}));}
                     else sql=fields.length?'INSERT INTO '+identifier(obj.name)+' ('+fields.map(identifier).join(', ')+') VALUES ('+fields.map(function(){return '?';}).join(', ')+')':'INSERT INTO '+identifier(obj.name)+' DEFAULT VALUES';
                     runSql(sql,values,function(){form.remove();reload();});
                 },actions);
@@ -273,8 +283,8 @@
             button('New table','plus',createTable);
             button('SQL','code',function(){showQuery('');});
             filter.on('input',drawTree);
-            select.on('change',function(){expanded={};refresh();});
-            RED.sidebar.addTab({id:'database-view',label:'Database',name:'Database',iconClass:'fa fa-database',content:root});
+            select.on('change',function(){databaseKind=select.find('option:selected').data('kind')||'sqlite';expanded={};refresh();});
+            RED.sidebar.addTab({id:'database-view',label:'Database',name:'Database',iconClass:'fa fa-table',content:root});
             loadConnections();
         },
         onremove:function() { $(document).off('.database-view-context'); $('.dbv-context-menu').remove(); RED.sidebar.removeTab('database-view'); }
