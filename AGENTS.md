@@ -1,4 +1,4 @@
-# Agent instructions
+# database-view
 
 - Write all library interface text, messages, code comments, documentation, and example content in English.
 - Follow Node-RED editor conventions and preserve existing functionality when changing the interface.
