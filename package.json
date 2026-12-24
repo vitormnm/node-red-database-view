@@ -5,6 +5,7 @@
     "access": "public"
   },
   "description": "Database explorer for SQLite and MySQL connections in the Node-RED editor",
+  "keywords": ["node-red"],
   "license": "Apache-2.0",
   "engines": {
     "node": ">=18"
