@@ -2,19 +2,9 @@
 
 An editor plugin for exploring and managing connections provided by `node-red-node-sqlite` and `node-red-node-mysql`.
 
-## Requirements and installation
+![Database sidebar showing example store products](docs/database-sidebar.jpg)
 
-- Node.js 18 or later and Node-RED 3.1 or later.
-- `node-red-node-sqlite` and/or `node-red-node-mysql` installed in the same Node-RED instance.
-- A deployed `sqlitedb` or `MySQLdatabase` configuration in a flow.
 
-In the Node-RED user directory, install the local package (or a `.tgz` produced by `npm pack`):
-
-```powershell
-npm install --install-links D:\github\node-red-database-view
-```
-
-Restart Node-RED and reload the editor. Open the **Database** sidebar and select a deployed SQLite or MySQL configuration. The list displays the database name configured in each node; the selection still identifies the configuration node internally. There is no need to select a file or create another connection. In Node-RED 5, the panel can be moved between sidebars. Use **Refresh** after deploying or changing configurations.
 
 ## Features
 
@@ -39,8 +29,4 @@ The connection is shared with flows: commands such as `BEGIN`, `PRAGMA`, `ATTACH
 
 SQL query results are loaded in full: use `LIMIT` for large result sets. SQLite can create a file when opening an `RWC` configuration, following the SQLite node's behavior. Files and databases are accessible on the server running Node-RED.
 
-## Development
 
-`npm test` runs route and adapter tests using Node.js built-in SQLite (Node.js 22.5+); MySQL tests use a pool-shaped test double and do not require a live server. The library uses connections supplied by the installed Node-RED database nodes and does not depend on those modules. Run `node test/check-editor.js` to check the editor script syntax.
-
-The example `examples/create-test-database.js` creates a demonstration database and flow beside the script (Node.js 22.5+). Copy the script into an empty test directory before running it: it creates `store.sqlite` and `flows.json` there.

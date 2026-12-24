@@ -2,3 +2,4 @@ node_modules/
 test-instance/
 .test-runtime/
 *.tgz
+examples/
